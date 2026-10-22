@@ -12,8 +12,8 @@
             </div>
         </div>
 
-        {{-- Quota + items --}}
-        <div class="grid gap-4 sm:grid-cols-3">
+        {{-- Quota + tier facts --}}
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <x-card>
                 <h3 class="eyebrow text-base-content/50">{{ __('Quota') }}</h3>
                 <div class="mt-2 text-2xl font-extrabold">{{ $taken }} / {{ $package->quota ?? '∞' }}</div>
@@ -27,17 +27,35 @@
                     @endif
                 </p>
             </x-card>
-            <x-card class="sm:col-span-2">
-                <h3 class="eyebrow text-base-content/50">{{ __('Items in Package') }}</h3>
-                <div class="mt-2 flex flex-wrap gap-1.5">
-                    @forelse ($package->items as $item)
-                        <a href="{{ route('catalog.items.show', $item) }}" wire:navigate class="badge badge-soft badge-ghost">{{ $item->name }}</a>
-                    @empty
-                        <span class="text-sm text-base-content/50">{{ __('No items in this package.') }}</span>
-                    @endforelse
-                </div>
+            <x-card>
+                <h3 class="eyebrow text-base-content/50">{{ __('Booths') }}</h3>
+                <div class="mt-2 text-2xl font-extrabold">{{ $package->boothUnits() }}</div>
+                <p class="mt-1 text-sm text-base-content/60">{{ __('3 × 3 m units') }}</p>
+            </x-card>
+            <x-card>
+                <h3 class="eyebrow text-base-content/50">{{ __('Area') }}</h3>
+                <div class="mt-2 text-2xl font-extrabold">{{ $package->areaM2() }} m²</div>
+                <p class="mt-1 text-sm text-base-content/60">{{ __('Raw floor plot') }}</p>
+            </x-card>
+            <x-card>
+                <h3 class="eyebrow text-base-content/50">{{ __('Comp. Registrations') }}</h3>
+                <div class="mt-2 text-2xl font-extrabold">{{ $package->compRegistrations() }}</div>
+                <p class="mt-1 text-sm text-base-content/60">{{ __('pax') }}</p>
             </x-card>
         </div>
+
+        <x-card>
+            <h3 class="eyebrow text-base-content/50">{{ __('Items in Package') }}</h3>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+                @forelse ($package->items as $item)
+                    <a href="{{ route('catalog.items.show', $item) }}" wire:navigate class="badge badge-soft badge-ghost">
+                        {{ $item->name }}{{ $item->getAttribute('pivot')->quantity === null ? ' · '.__('shared') : ' × '.$item->getAttribute('pivot')->quantity }}
+                    </a>
+                @empty
+                    <span class="text-sm text-base-content/50">{{ __('No items in this package.') }}</span>
+                @endforelse
+            </div>
+        </x-card>
 
         {{-- Sponsors who took it --}}
         <x-card>

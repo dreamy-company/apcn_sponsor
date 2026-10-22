@@ -23,6 +23,16 @@
                     :placeholder="__('booth, symposium, naming, advertising, digital...')"
                 />
 
+                <x-select
+                    :label="__('Sharing')"
+                    :hint="__('How the placement is shared between sponsors.')"
+                    wire:model="sharing"
+                    :options="$sharingOptions"
+                    option-value="id"
+                    option-label="name"
+                    :placeholder="__('Not specified')"
+                />
+
                 <x-input
                     :label="__('Default Price (IDR)')"
                     :hint="__('Rate-card price when sold separately as an add-on. Leave blank if quoted per deal.')"

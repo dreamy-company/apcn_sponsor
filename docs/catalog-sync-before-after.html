@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sinkronisasi Katalog APCN 2027 — Before / After</title>
+<style>
+  :root {
+    --ink: #0b253e;
+    --ink-soft: #55677a;
+    --ink-faint: #8a9aaa;
+    --teal: #2d6a6f;
+    --teal-deep: #235358;
+    --teal-soft: #e7efee;
+    --gold: #dd9123;
+    --gold-soft: #fbf1e0;
+    --page: #f9f8f6;
+    --card: #ffffff;
+    --line: #e5e4de;
+    --line-strong: #d4d2ca;
+    --before-bg: #f4f1ee;
+    --after-bg: #eaf3f2;
+    --red: #a63a3f;
+    --red-soft: #f6e9e8;
+    --green: #3d7a4a;
+    --green-soft: #e9f1eb;
+    --navy: #061e3a;
+    --radius: 16px;
+    --shadow: 0 4px 14px -8px rgb(6 30 58 / 0.22);
+    --shadow-lg: 0 10px 32px -12px rgb(6 30 58 / 0.28);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--teal); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(6, 30, 58, 0.96);
+    backdrop-filter: blur(8px);
+    color: #e8eef3;
+    border-bottom: 1px solid rgba(255,255,255,0.10);
+  }
+
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--teal), #3e8a8e);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .brand small {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(232,238,243,0.55);
+  }
+
+  .nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
+  .nav a {
+    color: rgba(232,238,243,0.72);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .nav a:hover {
+    background: rgba(255,255,255,0.10);
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px 72px; }
+
+  .hero {
+    padding: 56px 0 32px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin: 0 0 10px;
+  }
+
+  h1 {
+    font-size: clamp(30px, 4.4vw, 46px);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    margin: 0 0 14px;
+    font-weight: 800;
+  }
+
+  .lede {
+    font-size: 18px;
+    color: var(--ink-soft);
+    max-width: 760px;
+    margin: 0 0 26px;
+  }
+
+  .meta {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .pill strong { color: var(--ink); }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin: 32px 0 8px;
+  }
+
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-value {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .stat-label {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  section { scroll-margin-top: 84px; }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 56px 0 18px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+  }
+
+  .section-num {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--teal);
+  }
+
+  h2 {
+    font-size: 24px;
+    letter-spacing: -0.02em;
+    margin: 0;
+    font-weight: 800;
+  }
+
+  .section-note {
+    margin: -6px 0 18px;
+    color: var(--ink-soft);
+    font-size: 15px;
+    max-width: 820px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .card h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .card p { margin: 0; color: var(--ink-soft); font-size: 14.5px; }
+
+  .card.accent { border-left: 4px solid var(--teal); }
+  .card.gold { border-left: 4px solid var(--gold); }
+  .card.red { border-left: 4px solid var(--red); }
+
+  .table-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .table-scroll { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14.5px;
+  }
+
+  th {
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 800;
+    padding: 13px 16px;
+    background: #fbfaf8;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: #fcfbf9; }
+
+  .tier-name { font-weight: 800; white-space: nowrap; }
+
+  .price-note { display: block; font-size: 12px; color: var(--ink-faint); font-weight: 600; margin-top: 2px; }
+
+  .ba { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .ba.long { white-space: normal; flex-wrap: wrap; row-gap: 4px; }
+
+  .val-before {
+    color: var(--ink-faint);
+    background: var(--before-bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 9px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .val-after {
+    color: var(--ink);
+    background: var(--after-bg);
+    border: 1px solid #cfe1df;
+    border-radius: 999px;
+    padding: 1px 9px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .arrow { color: var(--ink-faint); font-size: 13px; }
+
+  .delta {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 1px 8px;
+    letter-spacing: 0.01em;
+  }
+
+  .delta.up { background: var(--green-soft); color: var(--green); }
+  .delta.down { background: var(--red-soft); color: var(--red); }
+  .delta.flat { background: #f0efeb; color: var(--ink-faint); }
+
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    border-radius: 999px;
+    padding: 2px 9px;
+    white-space: nowrap;
+  }
+
+  .tag.new { background: var(--teal); color: #fff; }
+  .tag.changed { background: var(--gold-soft); color: #8a5a10; }
+  .tag.same { background: #f0efeb; color: var(--ink-faint); }
+  .tag.removed { background: var(--red-soft); color: var(--red); }
+
+  .note-cell { color: var(--ink-soft); font-size: 13.5px; }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    margin: 10px 0 0;
+  }
+
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+  .swatch { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+  .swatch.before { background: var(--before-bg); border: 1px solid var(--line-strong); }
+  .swatch.after { background: var(--after-bg); border: 1px solid #cfe1df; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .tab {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab:hover { border-color: var(--teal); color: var(--teal); }
+
+  .tab[aria-selected="true"] {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .fact {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: #fbfaf8;
+  }
+
+  .fact .k {
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 800;
+  }
+
+  .fact .v { font-size: 17px; font-weight: 800; margin-top: 2px; }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  @media (max-width: 720px) {
+    .compare { grid-template-columns: 1fr; }
+    .nav { display: none; }
+    .topbar-inner { padding: 10px 16px; }
+    .wrap { padding: 0 16px 56px; }
+  }
+
+  .col {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .col-head {
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .col.before .col-head { background: var(--before-bg); color: var(--ink-faint); }
+  .col.after .col-head { background: var(--after-bg); color: var(--teal-deep); }
+
+  .col ul { list-style: none; margin: 0; padding: 8px 14px 12px; }
+
+  .col li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px dashed #efede9;
+    font-size: 13.5px;
+  }
+
+  .col li:last-child { border-bottom: 0; }
+  .col.before li { color: var(--ink-soft); }
+
+  .qty {
+    flex: none;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--teal-deep);
+    background: #fff;
+    border: 1px solid #cfe1df;
+    border-radius: 999px;
+    padding: 0 8px;
+  }
+
+  .qty.shared {
+    color: var(--ink-faint);
+    border-color: var(--line-strong);
+    background: var(--before-bg);
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #fbfaf8;
+  }
+
+  .search {
+    flex: 1 1 240px;
+    max-width: 360px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 13.5px;
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+  }
+
+  .search:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(45,106,111,0.12); }
+
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .switch input { width: 16px; height: 16px; accent-color: var(--teal); cursor: pointer; }
+
+  .count {
+    margin-left: auto;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    font-weight: 700;
+  }
+
+  .empty {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--ink-faint);
+    font-size: 14px;
+  }
+
+  .callout {
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+
+  .callout.gold { background: var(--gold-soft); border-color: #ecd7b4; }
+  .callout.red { background: var(--red-soft); border-color: #e6c9c7; }
+  .callout.teal { background: var(--teal-soft); border-color: #cfe1df; }
+
+  .callout h3 { margin: 0 0 6px; font-size: 15px; font-weight: 800; }
+  .callout p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+  .callout ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; color: var(--ink-soft); }
+  .callout li { margin: 4px 0; }
+
+  .code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    background: rgba(11,37,62,0.06);
+    border-radius: 6px;
+    padding: 1px 6px;
+    color: var(--ink);
+  }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-faint);
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  @media print {
+    .topbar, .nav, .controls { display: none; }
+    body { background: #fff; }
+    .card, .table-card, .stat, .callout { box-shadow: none; break-inside: avoid; }
+    section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark">A</span>
+      <span>APCN 2027<small>Katalog Sponsorship</small></span>
+    </div>
+    <nav class="nav">
+      <a href="#ringkasan">Ringkasan</a>
+      <a href="#tier">Tier</a>
+      <a href="#komposisi">Komposisi</a>
+      <a href="#kuota">Kuota Item</a>
+      <a href="#teknis">Teknis</a>
+      <a href="#dampak">Dampak</a>
+      <a href="#catatan">Catatan</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Sinkronisasi Data &middot; Sponsorship Visual &amp; Technical Guideline v2.1</p>
+    <h1>Before / After Katalog APCN 2027</h1>
+    <p class="lede">
+      Perbandingan katalog sponsorship sebelum dan sesudah disinkronkan dengan guideline
+      Oktober 2026. Fokus perubahan: angka tier, entitlement sesi, quantity per item,
+      dan cara kuota dihitung.
+    </p>
+    <div class="meta">
+      <span class="pill">Sumber baru: <strong>Guideline v2.1 (Oct 2026)</strong></span>
+      <span class="pill">Sumber lama: <strong>Costing sheet 15 Sept</strong></span>
+      <span class="pill">Harga: <strong>tidak berubah</strong></span>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-value">7</div>
+        <div class="stat-label">Tier</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">43</div>
+        <div class="stat-label">Item katalog</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">9</div>
+        <div class="stat-label">Kuota item berubah</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">3</div>
+        <div class="stat-label">Migrasi skema</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">141</div>
+        <div class="stat-label">Test lulus</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ringkasan">
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>Ringkasan perubahan</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card accent">
+        <h3>Diamond naik dari 3 menjadi 4 sponsor</h3>
+        <p>Guideline menetapkan 4 slot Diamond. Sebelumnya katalog hanya membuka 3 slot.</p>
+      </div>
+      <div class="card accent">
+        <h3>Kuota kini dihitung per unit, bukan per deal</h3>
+        <p>Diamond membawa 8 booth dan 15 registrasi. Model lama menghitungnya sebagai 1 booth dan 1 registrasi.</p>
+      </div>
+      <div class="card accent">
+        <h3>Quantity tersimpan di tier dan deal</h3>
+        <p>Kolom baru <span class="code">quantity</span> membuat 8 booth, 15 registrasi, dan 2 sesi Gold benar-benar terwakili.</p>
+      </div>
+      <div class="card accent">
+        <h3>Entitlement sesi dirapikan</h3>
+        <p>White Gold memakai Spotlight (bukan Industry Symposium), Satellite Symposium keluar dari tier, slide logo keluar dari semua tier.</p>
+      </div>
+      <div class="card">
+        <h3>Yang tidak berubah</h3>
+        <p>Harga ketujuh paket, struktur 7 tier, harga satuan item, dan aturan final price manual tetap sama.</p>
+      </div>
+      <div class="card">
+        <h3>Tambahan atribut Sharing</h3>
+        <p>Setiap item kini punya status Sole, Co-sponsorship, Shared, atau Rotating sesuai guideline.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tier">
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <h2>Perbandingan tier</h2>
+    </div>
+    <p class="section-note">
+      Model lama hanya menyimpan daftar item per tier, tanpa jumlah. Karena itu booth, luas,
+      dan registrasi tampil sebagai &mdash; pada kolom sebelum.
+    </p>
+
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tier</th>
+              <th>Max sponsor</th>
+              <th>Booth / luas</th>
+              <th>Comp. registrations</th>
+              <th>Sesi</th>
+            </tr>
+          </thead>
+          <tbody id="tierRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="swatch before"></i> Sebelum</span>
+      <span><i class="swatch after"></i> Sesudah</span>
+    </div>
+  </section>
+
+  <section id="komposisi">
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2>Komposisi item per tier</h2>
+    </div>
+    <p class="section-note">
+      Pilih tier untuk melihat daftar item sebelum dan sesudah. Angka di kolom sesudah
+      adalah unit yang termasuk di dalam tier.
+    </p>
+
+    <div class="tabs" role="tablist" id="tierTabs"></div>
+    <div id="tierPanels"></div>
+  </section>
+
+  <section id="kuota">
+    <div class="section-head">
+      <span class="section-num">04</span>
+      <h2>Kuota item</h2>
+    </div>
+    <p class="section-note">
+      Sembilan item berubah. Selebihnya tetap, termasuk deviasi yang disengaja pada
+      Charging Station.
+    </p>
+
+    <div class="table-card">
+      <div class="controls">
+        <input class="search" id="itemSearch" type="search" placeholder="Cari item, tipe, atau catatan...">
+        <label class="switch">
+          <input type="checkbox" id="onlyChanges" checked>
+          Hanya yang berubah
+        </label>
+        <span class="count" id="itemCount"></span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Tipe</th>
+              <th>Sebelum</th>
+              <th>Sesudah</th>
+              <th>Δ</th>
+              <th>Sharing</th>
+              <th>Catatan</th>
+            </tr>
+          </thead>
+          <tbody id="itemRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="empty" id="itemEmpty" style="display:none">Tidak ada item yang cocok dengan filter.</div>
+  </section>
+
+  <section id="teknis">
+    <div class="section-head">
+      <span class="section-num">05</span>
+      <h2>Perubahan teknis</h2>
+    </div>
+    <p class="section-note">
+      Selain data, cara sistem merepresentasikan dan menghitung katalog juga berubah.
+    </p>
+
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Aspek</th>
+              <th>Sebelum</th>
+              <th>Sesudah</th>
+              <th>Dampak</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="tier-name">Quantity tier</td>
+              <td class="note-cell">Tidak ada kolom; semua item dianggap 1</td>
+              <td class="note-cell"><span class="code">package_item.quantity</span></td>
+              <td class="note-cell">8 booth / 15 registrasi tersimpan</td>
+            </tr>
+            <tr>
+              <td class="tier-name">Quantity deal</td>
+              <td class="note-cell">Tidak ada kolom</td>
+              <td class="note-cell"><span class="code">deal_items.quantity</span></td>
+              <td class="note-cell">Deal mewarisi unit dari tier</td>
+            </tr>
+            <tr>
+              <td class="tier-name">Kuota item</td>
+              <td class="note-cell">Jumlah deal finalized</td>
+              <td class="note-cell">Jumlah unit (<span class="code">SUM(quantity)</span>)</td>
+              <td class="note-cell">Booth 114 dihitung dalam unit booth</td>
+            </tr>
+            <tr>
+              <td class="tier-name">Pengecekan finalisasi</td>
+              <td class="note-cell"><span class="code">taken + 1</span></td>
+              <td class="note-cell"><span class="code">taken + units</span></td>
+              <td class="note-cell">Tidak bisa over-sell inventaris</td>
+            </tr>
+            <tr>
+              <td class="tier-name">Placement</td>
+              <td class="note-cell">Tidak ada status Sole/Co</td>
+              <td class="note-cell"><span class="code">items.sharing</span></td>
+              <td class="note-cell">Sole, Co, Shared, Rotating tampil di katalog</td>
+            </tr>
+            <tr>
+              <td class="tier-name">Material checklist</td>
+              <td class="note-cell">Nama item saja</td>
+              <td class="note-cell">Nama item + jumlah</td>
+              <td class="note-cell">Contoh: <span class="code">Booth 3x3m &times; 8</span></td>
+            </tr>
+            <tr>
+              <td class="tier-name">Item shared</td>
+              <td class="note-cell">Tidak bisa dibedakan</td>
+              <td class="note-cell">Quantity <span class="code">NULL</span></td>
+              <td class="note-cell">T-Banner shared tidak menghabiskan kuota</td>
+            </tr>
+            <tr>
+              <td class="tier-name">Seeder</td>
+              <td class="note-cell"><span class="code">create()</span>, gagal jika diulang</td>
+              <td class="note-cell"><span class="code">updateOrCreate()</span></td>
+              <td class="note-cell">Aman dijalankan ulang di DB berjalan</td>
+            </tr>
+            <tr>
+              <td class="tier-name">Form paket</td>
+              <td class="note-cell">Checkbox item</td>
+              <td class="note-cell">Checkbox + input Qty</td>
+              <td class="note-cell">J4U bisa mengatur jumlah per tier</td>
+            </tr>
+            <tr>
+              <td class="tier-name">Form deal</td>
+              <td class="note-cell">Tanpa jumlah</td>
+              <td class="note-cell">Kolom Qty per item</td>
+              <td class="note-cell">Harga add-on otomatis unit &times; qty</td>
+            </tr>
+            <tr>
+              <td class="tier-name">Test</td>
+              <td class="note-cell">124 test</td>
+              <td class="note-cell">141 test</td>
+              <td class="note-cell">17 test baru untuk data &amp; kuota</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="dampak">
+    <div class="section-head">
+      <span class="section-num">06</span>
+      <h2>Dampak pada deal</h2>
+    </div>
+    <p class="section-note">
+      Contoh deal Diamond yang sudah finalized: PT Pharma Sejahtera (J4U-2027-0001).
+    </p>
+
+    <div class="compare">
+      <div class="col before">
+        <div class="col-head">Sebelum</div>
+        <ul>
+          <li><span>Booth 3x3m</span><span class="qty">1 unit</span></li>
+          <li><span>Complimentary Registration</span><span class="qty">1 unit</span></li>
+          <li><span>Industry Symposium &mdash; Mangupura</span><span class="qty">1</span></li>
+          <li><span>Satellite Symposium</span><span class="qty">1</span></li>
+          <li><span>Material: &ldquo;Booth 3x3m&rdquo;</span><span class="qty shared">tanpa qty</span></li>
+          <li><span>Kuota terpakai</span><span class="qty">1 booth</span></li>
+        </ul>
+      </div>
+      <div class="col after">
+        <div class="col-head">Sesudah</div>
+        <ul>
+          <li><span>Booth 3x3m</span><span class="qty">8 unit</span></li>
+          <li><span>Complimentary Registration</span><span class="qty">15 pax</span></li>
+          <li><span>Industry Symposium &mdash; Lunch Slot</span><span class="qty">1</span></li>
+          <li><span>Spotlight / Satellite</span><span class="qty shared">tidak ada</span></li>
+          <li><span>Material: &ldquo;Booth 3x3m &times; 8&rdquo;</span><span class="qty">dengan qty</span></li>
+          <li><span>Kuota terpakai</span><span class="qty">8 booth</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:16px">
+      <div class="callout teal">
+        <h3>Harga deal tidak berubah otomatis</h3>
+        <p>Final price tetap diisi manual oleh J4U (BR-02). Quantity hanya memengaruhi
+        representasi item, kuota, dan prefill harga add-on.</p>
+      </div>
+      <div class="callout teal">
+        <h3>Deal lama tetap aman</h3>
+        <p>Quantity deal lama di-backfill menjadi 1. Perintah
+        <span class="code">catalog:backfill-quantities</span> menyamakannya dengan tier
+        secara opsional (dry-run secara default).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="catatan">
+    <div class="section-head">
+      <span class="section-num">07</span>
+      <h2>Catatan &amp; deviasi</h2>
+    </div>
+    <p class="section-note">
+      Guideline memiliki beberapa angka yang saling bertentangan. Keputusan berikut
+      menjaga agar deal yang sah tidak terblokir, dan perlu dikonfirmasi ke Prospectus.
+    </p>
+
+    <div class="grid-2">
+      <div class="callout gold">
+        <h3>Charging Station: 7 unit</h3>
+        <p>Guideline menulis 6 unit, tetapi Silver membuka 7 sponsor yang masing-masing
+        mendapat charging station. Dipakai 7 agar finalisasi ketujuh sponsor tetap bisa.</p>
+      </div>
+      <div class="callout gold">
+        <h3>Welcome Reception: 4 slot</h3>
+        <p>Add-on table menulis 1 slot, tetapi Platinum (4 sponsor) mencantumkannya sebagai
+        included. Dipakai 4 slot.</p>
+      </div>
+      <div class="callout gold">
+        <h3>Delegate Bag: 4 slot</h3>
+        <p>Guideline menyebut &ldquo;sole&rdquo;, padahal Diamond berisi 4 sponsor.
+        Dipakai 4 slot agar seluruh Diamond bisa menyelesaikan deal.</p>
+      </div>
+      <div class="callout gold">
+        <h3>T-Banner: shared, bukan konsumsi kuota</h3>
+        <p>T-Banner 30 poin dipasang sebagai shared inclusion (quantity NULL), sehingga
+        tidak mengurangi kuota tiap sponsor di tier.</p>
+      </div>
+      <div class="callout red">
+        <h3>Kapasitas booth</h3>
+        <p>Total kebutuhan semua slot adalah 134 unit, sedangkan kapasitas BICC 114.
+        Kuota 114 akan memblokir deal ke-114 ke atas secara sengaja
+        (first-come, first-served).</p>
+      </div>
+      <div class="callout">
+        <h3>Harga mengikuti Prospectus</h3>
+        <p>Guideline tidak memuat harga dan menyatakan Prospectus yang berlaku.
+        Seluruh harga paket dan item tidak diubah pada sinkronisasi ini.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>APCN 2027 &middot; J4U Sponsorship Deal Management System</span>
+    <span>Dokumen perbandingan katalog &middot; data terverifikasi dari database hasil seed</span>
+  </footer>
+
+</main>
+
+<script>
+  const TIERS = [
+    {
+      name: 'Diamond',
+      price: 'Rp 2.353.000.000',
+      before: { sponsor: 3, booths: null, area: null, reg: null, session: 'Industry Symposium (Mangupura) + Satellite' },
+      after: { sponsor: 4, booths: 8, area: 72, reg: 15, session: 'Industry Symposium — Lunch Slot ×1' },
+      beforeItems: ['Booth 3x3m', 'Complimentary Registration', 'Opening & Closing Slide Logo', 'T-Banner', 'Industry Symposium — Mangupura Hall', 'Satellite Symposium', 'Coffee Break Sponsorship', 'Delegate Bag Sponsorship', 'WiFi Special Display', 'Homepage Banner (Flagship)', 'Registration Page + QR + Counter', 'Photobooth Branding', 'Logo on Welcome Gate'],
+      afterItems: [
+        ['Booth 3x3m', 8], ['Complimentary Registration', 15],
+        ['Industry Symposium — Lunch Slot', 1], ['Delegate Bag Sponsorship', 1],
+        ['WiFi Special Display', 1], ['Homepage Banner (Flagship)', 1],
+        ['Registration Page + QR + Counter', 1], ['Photobooth Branding', 1],
+        ['Coffee Break Sponsorship', 1], ['Logo on Welcome Gate', 1],
+        ['T-Banner (per point)', null]
+      ]
+    },
+    {
+      name: 'Platinum',
+      price: 'Rp 1.810.000.000',
+      before: { sponsor: 4, booths: null, area: null, reg: null, session: 'Industry Symposium (Nusantara)' },
+      after: { sponsor: 4, booths: 6, area: 54, reg: 12, session: 'Industry Symposium — Lunch Slot ×1' },
+      beforeItems: ['Booth 3x3m', 'Complimentary Registration', 'Opening & Closing Slide Logo', 'T-Banner', 'Industry Symposium — Nusantara 1&2 / Jakarta AB', 'Welcome Reception Sponsor', 'Faculty Lounge / VIP Room', 'Mobile App Banner (Full)', 'Meeting Room — Private Networking'],
+      afterItems: [
+        ['Booth 3x3m', 6], ['Complimentary Registration', 12],
+        ['Industry Symposium — Lunch Slot', 1], ['Meeting Room — Private Networking', 1],
+        ['Welcome Reception Sponsor', 1], ['Faculty Lounge / VIP Room', 1],
+        ['Mobile App Banner (Full)', 1], ['T-Banner (per point)', null]
+      ]
+    },
+    {
+      name: 'White Gold',
+      price: 'Rp 1.448.000.000',
+      before: { sponsor: 3, booths: null, area: null, reg: null, session: 'Industry Symposium (Auditorium)' },
+      after: { sponsor: 3, booths: 4, area: 36, reg: 10, session: 'Spotlight ×1' },
+      beforeItems: ['Booth 3x3m', 'Complimentary Registration', 'Opening & Closing Slide Logo', 'T-Banner', 'Industry Symposium — Auditorium Hall 4', 'Doctor Lounge Branding', 'Event Mascot Branding', 'Scientific Landing Page', 'Push Notification', 'Logo on Welcome Gate'],
+      afterItems: [
+        ['Booth 3x3m', 4], ['Complimentary Registration', 10],
+        ['Spotlight Session', 1], ['Doctor Lounge Branding', 1],
+        ['Event Mascot Branding', 1], ['Push Notification', 1],
+        ['Scientific Landing Page', 1], ['Logo on Welcome Gate', 1],
+        ['T-Banner (per point)', null]
+      ]
+    },
+    {
+      name: 'Gold',
+      price: 'Rp 1.086.000.000',
+      before: { sponsor: 9, booths: null, area: null, reg: null, session: 'Satellite + Spotlight' },
+      after: { sponsor: 9, booths: 2, area: 18, reg: 7, session: 'Spotlight ×2' },
+      beforeItems: ['Booth 3x3m', 'Complimentary Registration', 'Opening & Closing Slide Logo', 'T-Banner', 'Satellite Symposium', 'Email Banner (per blast)', 'Spotlight Session', 'LED Screen Lower Branding'],
+      afterItems: [
+        ['Booth 3x3m', 2], ['Complimentary Registration', 7],
+        ['Spotlight Session', 2], ['Email Banner — Whole Event', 1],
+        ['LED Screen Lower Branding', 1], ['T-Banner (per point)', null]
+      ]
+    },
+    {
+      name: 'Silver',
+      price: 'Rp 724.000.000',
+      before: { sponsor: 7, booths: null, area: null, reg: null, session: 'Satellite Symposium' },
+      after: { sponsor: 7, booths: 2, area: 18, reg: 5, session: 'Tidak ada' },
+      beforeItems: ['Booth 3x3m', 'Complimentary Registration', 'Opening & Closing Slide Logo', 'T-Banner', 'Satellite Symposium', 'Charging Station Branding', 'Mobile App Sponsorship (Logo)'],
+      afterItems: [
+        ['Booth 3x3m', 2], ['Complimentary Registration', 5],
+        ['Charging Station Branding', 1], ['Mobile App Sponsorship (Logo)', 1],
+        ['T-Banner (per point)', null]
+      ]
+    },
+    {
+      name: 'Bronze',
+      price: 'Rp 452.500.000',
+      before: { sponsor: 7, booths: null, area: null, reg: null, session: 'Tidak ada' },
+      after: { sponsor: 7, booths: 2, area: 18, reg: 4, session: 'Tidak ada' },
+      beforeItems: ['Booth 3x3m', 'Complimentary Registration', 'Opening & Closing Slide Logo', 'T-Banner', 'Branding Shuttle Bus', 'Hanging Banner'],
+      afterItems: [
+        ['Booth 3x3m', 2], ['Complimentary Registration', 4],
+        ['Branding Shuttle Bus', 1], ['Hanging Banner', 1],
+        ['T-Banner (per point)', null]
+      ]
+    },
+    {
+      name: 'Supporting',
+      price: 'Rp 235.300.000',
+      before: { sponsor: 20, booths: null, area: null, reg: null, session: 'Tidak ada' },
+      after: { sponsor: 20, booths: 1, area: 9, reg: 2, session: 'Tidak ada' },
+      beforeItems: ['Booth 3x3m', 'Complimentary Registration', 'Opening & Closing Slide Logo', 'T-Banner', 'Hanging Banner', 'Photobooth Branding'],
+      afterItems: [
+        ['Booth 3x3m', 1], ['Complimentary Registration', 2],
+        ['Hanging Banner', 1], ['Photobooth Branding', 1],
+        ['T-Banner (per point)', null]
+      ]
+    }
+  ];
+
+  const ITEMS = [
+    ['Booth 3x3m', 'booth', 115, 114, 'Sole', 'Kapasitas BICC 114 booth'],
+    ['Complimentary Registration (per pax)', 'registration', null, null, '—', 'Sekarang punya quantity per tier'],
+    ['Industry Symposium — Lunch Slot (Day 1 or Day 2)', 'symposium', 'baru', 8, 'Sole', 'Item baru, 4 Diamond + 4 Platinum'],
+    ['Industry Symposium — Mangupura Hall (1,500 pax)', 'symposium', 3, 3, 'Sole', 'Tidak lagi ditempel ke tier'],
+    ['Industry Symposium — Nusantara 1&2 / Jakarta AB (500 pax)', 'symposium', 6, 6, 'Sole', 'Tidak lagi ditempel ke tier'],
+    ['Industry Symposium — Auditorium Hall 4 (500 pax)', 'symposium', 3, 3, 'Sole', 'Tidak lagi ditempel ke tier'],
+    ['Satellite Symposium (20–30 min)', 'symposium', 12, 12, 'Sole', 'Dilepas dari Diamond, Gold, Silver'],
+    ['Spotlight Session — Exhibition Gallery (20–30 min)', 'symposium', null, null, 'Sole', 'White Gold 1 sesi, Gold 2 sesi'],
+    ['Interventional Workshop (Full Day, per room)', 'symposium', 3, 3, 'Co', ''],
+    ['Pre-Congress Sponsorship (per full day / room)', 'symposium', 4, 4, 'Sole', ''],
+    ['Industry Symposium — Local Sponsor (Non-Lunch)', 'symposium', null, null, 'Sole', 'Harga IDR tetap'],
+    ['Gala Dinner Naming Rights', 'naming', 3, 3, 'Co', ''],
+    ['Faculty Dinner Naming Rights (By Invitation)', 'naming', 1, 1, 'Sole', ''],
+    ['Welcome Reception Sponsor', 'naming', 3, 4, 'Co', 'Guideline menulis 1, dipakai 4'],
+    ['Coffee Break Sponsorship (per session)', 'naming', 6, 5, 'Sole', 'Guideline 5 sesi'],
+    ['Travel Grant Naming Sponsorship (per 3 pax)', 'naming', null, null, 'Co', ''],
+    ['Meeting Room — Private Networking Room (per room)', 'facility', 4, 4, 'Sole', ''],
+    ['Faculty Lounge / VIP Room Branding', 'branding', 4, 4, 'Co', 'Shared 4 Platinum'],
+    ['Doctor Lounge Branding', 'branding', 3, 3, 'Co', 'Shared 3 White Gold'],
+    ['Delegate Bag Sponsorship', 'branding', 3, 4, 'Sole', 'Guideline sole, dipakai 4'],
+    ['Event Mascot Branding', 'branding', 3, 3, 'Co', 'Shared 3 White Gold'],
+    ['Photobooth Branding', 'branding', null, null, 'Co', ''],
+    ['Logo on Welcome Gate', 'branding', null, null, 'Co', ''],
+    ['Branding Shuttle Bus (per unit)', 'branding', 12, 12, 'Sole', ''],
+    ['Charging Station Branding (per unit / 3 days)', 'branding', 7, 7, 'Sole', 'Guideline 6, dipakai 7'],
+    ['Floor Stickers (per point)', 'branding', 15, 15, 'Co', ''],
+    ['T-Banner (per point)', 'branding', 40, 30, 'Co', 'Shared di tier, tidak konsumsi kuota'],
+    ['Hanging Banner (per flag, 2-sided)', 'branding', null, null, 'Co', ''],
+    ['LED Screen Lower Branding (2m × 9m)', 'branding', 9, 9, 'Co', '9 sponsor Gold'],
+    ['LED Screen Pillar (shared / rotating)', 'branding', null, null, 'Co', ''],
+    ['Opening & Closing Slide Logo', 'branding', null, null, 'Co', 'Dilepas dari semua tier'],
+    ['Logo on E-Poster Touch Screen (per TV unit)', 'branding', 10, 10, 'Sole', ''],
+    ['E-Pocket Program', 'branding', null, null, 'Co', ''],
+    ['Homepage Banner (Flagship)', 'digital', 3, 4, 'Rotating', 'Rotating 4 Diamond'],
+    ['Registration Page + QR + Registration Counter', 'digital', 3, 4, 'Shared', '10 kiosk unit'],
+    ['Scientific Landing Page Website', 'digital', null, null, 'Co', ''],
+    ['WiFi Special Display', 'digital', 3, 4, 'Shared', 'Diamond'],
+    ['Mobile App Banner (Full)', 'digital', 4, 4, 'Rotating', 'Rotating 4 Platinum'],
+    ['Mobile App Sponsorship (Logo)', 'digital', 7, 7, 'Rotating', 'Rotating 7 Silver'],
+    ['Push Notification (App, per notification)', 'digital', null, null, 'Sole', 'White Gold included'],
+    ['Email Banner (per blast)', 'digital', null, null, 'Co', ''],
+    ['Email Banner — Whole Event', 'digital', 4, 4, 'Co', ''],
+    ['Social Media Sponsor Package', 'digital', null, null, 'Co', '']
+  ];
+
+  function fmt(value) {
+    return value === null ? '∞' : String(value);
+  }
+
+  function ba(before, after, cls) {
+    return '<span class="ba' + (cls ? ' ' + cls : '') + '"><span class="val-before">' + before + '</span>' +
+      '<span class="arrow">→</span><span class="val-after">' + after + '</span></span>';
+  }
+
+  function delta(before, after) {
+    if (before === after) return '<span class="delta flat">tetap</span>';
+    if (before === null || before === 'baru') return '<span class="delta up">baru</span>';
+    const diff = after - before;
+    return '<span class="delta ' + (diff > 0 ? 'up' : 'down') + '">' +
+      (diff > 0 ? '+' : '') + diff + '</span>';
+  }
+
+  // Tier comparison table
+  const tierRows = document.getElementById('tierRows');
+  TIERS.forEach(function (t) {
+    const b = t.before, a = t.after;
+    const boothCell = b.booths === null
+      ? ba('—', a.booths + ' · ' + a.area + ' m²')
+      : ba(b.booths + ' · ' + b.area + ' m²', a.booths + ' · ' + a.area + ' m²');
+    const regCell = b.reg === null
+      ? ba('—', a.reg + ' pax')
+      : ba(b.reg + ' pax', a.reg + ' pax');
+
+    tierRows.insertAdjacentHTML('beforeend',
+      '<tr>' +
+        '<td class="tier-name">' + t.name + '<span class="price-note">' + t.price + '</span></td>' +
+        '<td>' + ba(b.sponsor, a.sponsor) + ' ' + delta(b.sponsor, a.sponsor) + '</td>' +
+        '<td>' + boothCell + '</td>' +
+        '<td>' + regCell + '</td>' +
+        '<td class="note-cell">' + ba(b.session, a.session, 'long') + '</td>' +
+      '</tr>'
+    );
+  });
+
+  // Tier tabs
+  const tabs = document.getElementById('tierTabs');
+  const panels = document.getElementById('tierPanels');
+
+  TIERS.forEach(function (t, index) {
+    const tab = document.createElement('button');
+    tab.className = 'tab';
+    tab.type = 'button';
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
+    tab.textContent = t.name;
+    tab.addEventListener('click', function () {
+      tabs.querySelectorAll('.tab').forEach(function (el) { el.setAttribute('aria-selected', 'false'); });
+      tab.setAttribute('aria-selected', 'true');
+      panels.querySelectorAll('.tab-panel').forEach(function (el) { el.classList.remove('active'); });
+      document.getElementById('panel-' + index).classList.add('active');
+    });
+    tabs.appendChild(tab);
+
+    const beforeList = t.beforeItems.map(function (name) {
+      return '<li><span>' + name + '</span></li>';
+    }).join('');
+
+    const afterList = t.afterItems.map(function (pair) {
+      const name = pair[0], qty = pair[1];
+      const chip = qty === null
+        ? '<span class="qty shared">shared</span>'
+        : '<span class="qty">×' + qty + '</span>';
+      return '<li><span>' + name + '</span>' + chip + '</li>';
+    }).join('');
+
+    const panel = document.createElement('div');
+    panel.className = 'tab-panel' + (index === 0 ? ' active' : '');
+    panel.id = 'panel-' + index;
+    panel.innerHTML =
+      '<div class="facts">' +
+        '<div class="fact"><div class="k">Max sponsor</div><div class="v">' + ba(t.before.sponsor, t.after.sponsor) + '</div></div>' +
+        '<div class="fact"><div class="k">Booth</div><div class="v">' + ba('—', t.after.booths) + '</div></div>' +
+        '<div class="fact"><div class="k">Luas</div><div class="v">' + ba('—', t.after.area + ' m²') + '</div></div>' +
+        '<div class="fact"><div class="k">Comp. registrations</div><div class="v">' + ba('—', t.after.reg) + '</div></div>' +
+      '</div>' +
+      '<div class="compare">' +
+        '<div class="col before"><div class="col-head">Sebelum &middot; ' + t.beforeItems.length + ' item</div><ul>' + beforeList + '</ul></div>' +
+        '<div class="col after"><div class="col-head">Sesudah &middot; ' + t.afterItems.length + ' item</div><ul>' + afterList + '</ul></div>' +
+      '</div>';
+    panels.appendChild(panel);
+  });
+
+  // Item quota table
+  const itemRows = document.getElementById('itemRows');
+  const itemCount = document.getElementById('itemCount');
+  const itemEmpty = document.getElementById('itemEmpty');
+  const onlyChanges = document.getElementById('onlyChanges');
+  const itemSearch = document.getElementById('itemSearch');
+
+  function isChanged(item) {
+    const before = item[2], after = item[3];
+    return String(before) !== String(after);
+  }
+
+  function renderItems() {
+    const query = itemSearch.value.trim().toLowerCase();
+    const changesOnly = onlyChanges.checked;
+    let shown = 0;
+
+    itemRows.innerHTML = '';
+
+    ITEMS.forEach(function (item) {
+      const name = item[0], type = item[1], before = item[2], after = item[3], sharing = item[4], note = item[5];
+
+      if (changesOnly && !isChanged(item)) return;
+      if (query !== '') {
+        const haystack = (name + ' ' + type + ' ' + note).toLowerCase();
+        if (haystack.indexOf(query) === -1) return;
+      }
+
+      shown++;
+
+      let deltaCell = '<span class="delta flat">tetap</span>';
+      if (before === 'baru') deltaCell = '<span class="delta up">baru</span>';
+      else if (isChanged(item)) deltaCell = delta(before, after);
+
+      const beforeText = before === 'baru' ? '—' : fmt(before);
+      const afterText = after === null ? '∞' : fmt(after);
+
+      itemRows.insertAdjacentHTML('beforeend',
+        '<tr>' +
+          '<td><strong>' + name + '</strong></td>' +
+          '<td class="note-cell">' + type + '</td>' +
+          '<td><span class="val-before">' + beforeText + '</span></td>' +
+          '<td><span class="val-after">' + afterText + '</span></td>' +
+          '<td>' + deltaCell + '</td>' +
+          '<td class="note-cell">' + sharing + '</td>' +
+          '<td class="note-cell">' + (note || '—') + '</td>' +
+        '</tr>'
+      );
+    });
+
+    itemEmpty.style.display = shown === 0 ? 'block' : 'none';
+    itemCount.textContent = shown + ' dari ' + ITEMS.length + ' item';
+  }
+
+  onlyChanges.addEventListener('change', renderItems);
+  itemSearch.addEventListener('input', renderItems);
+  renderItems();
+</script>
+</body>
+</html>

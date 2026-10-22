@@ -17,9 +17,23 @@ class CreatePackageAction
                 'quota' => $data->quota,
             ]);
 
-            $package->items()->sync($data->itemIds);
+            $package->items()->sync($this->pivot($data));
 
             return $package;
         });
+    }
+
+    /**
+     * @return array<int, array{quantity: int|null}>
+     */
+    protected function pivot(PackageData $data): array
+    {
+        return collect($data->itemIds)->mapWithKeys(fn (int $id): array => [
+            $id => [
+                'quantity' => array_key_exists($id, $data->itemQuantities)
+                    ? $data->itemQuantities[$id]
+                    : 1,
+            ],
+        ])->all();
     }
 }

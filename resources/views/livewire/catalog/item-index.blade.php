@@ -22,6 +22,7 @@
                         <tr>
                             <th>{{ __('Name') }}</th>
                             <th>{{ __('Type') }}</th>
+                            <th>{{ __('Sharing') }}</th>
                             <th>{{ __('Price') }}</th>
                             <th>{{ __('Quota') }}</th>
                             <th>{{ __('Material') }}</th>
@@ -34,13 +35,30 @@
                                 <td class="font-semibold">
                                     <a href="{{ route('catalog.items.show', $item) }}" class="link link-primary" wire:navigate>{{ $item->name }}</a>
                                 </td>
-                                <td>{{ $item->type ?? '—' }}</td>
+                                <td>
+                                    @if ($item->type)
+                                        <span class="badge badge-soft {{ $typeTones[$item->type] ?? 'badge-ghost' }}">
+                                            {{ ucfirst($item->type) }}
+                                        </span>
+                                    @else
+                                        <span class="text-base-content/40">—</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($item->sharing)
+                                        <span class="badge whitespace-nowrap {{ $item->sharing->tone() }}">
+                                            {{ $item->sharing->label() }}
+                                        </span>
+                                    @else
+                                        <span class="text-base-content/40">—</span>
+                                    @endif
+                                </td>
                                 <td class="whitespace-nowrap">
                                     {{ $item->default_price !== null ? 'Rp '.number_format((float) $item->default_price, 0, ',', '.') : '—' }}
                                 </td>
                                 <td>
-                                    <span class="badge badge-soft {{ $item->quota !== null && $item->taken_count >= $item->quota ? 'badge-error' : 'badge-ghost' }}">
-                                        {{ $item->taken_count }} / {{ $item->quota ?? '∞' }}
+                                    <span class="badge badge-soft whitespace-nowrap {{ $item->quota !== null && ($takenUnits[$item->id] ?? 0) >= $item->quota ? 'badge-error' : 'badge-ghost' }}">
+                                        {{ $takenUnits[$item->id] ?? 0 }} / {{ $item->quota ?? '∞' }}
                                     </span>
                                 </td>
                                 <td>
@@ -61,7 +79,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-base-content/50">{{ __('No items yet.') }}</td></tr>
+                            <tr><td colspan="7" class="text-center text-base-content/50">{{ __('No items yet.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

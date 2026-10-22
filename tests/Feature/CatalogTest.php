@@ -126,6 +126,27 @@ class CatalogTest extends TestCase
         $this->assertTrue($package->fresh()->items()->where('items.id', $itemB->id)->exists());
     }
 
+    public function test_package_item_quantities_are_saved(): void
+    {
+        $this->actingAs(User::factory()->j4u()->create());
+
+        $itemA = Item::factory()->create(['type' => 'booth']);
+        $itemB = Item::factory()->create(['type' => 'branding']);
+
+        Livewire::test(CatalogPackageForm::class)
+            ->set('name', 'Diamond')
+            ->set('defaultPrice', '500000000')
+            ->set('selectedItems', [$itemA->id, $itemB->id])
+            ->set('itemQuantities', [$itemA->id => 8, $itemB->id => null])
+            ->call('save');
+
+        $package = Package::where('name', 'Diamond')->firstOrFail();
+
+        $this->assertSame(8, $package->items()->where('items.id', $itemA->id)->first()->pivot->quantity);
+        $this->assertNull($package->items()->where('items.id', $itemB->id)->first()->pivot->quantity);
+        $this->assertSame(8, $package->boothUnits());
+    }
+
     public function test_item_used_in_a_deal_cannot_be_deleted(): void
     {
         $this->actingAs(User::factory()->j4u()->create());

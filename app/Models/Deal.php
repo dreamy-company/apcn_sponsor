@@ -55,7 +55,7 @@ class Deal extends Model
     {
         return $this->belongsToMany(Item::class, 'deal_items')
             ->using(DealItem::class)
-            ->withPivot(['is_addon', 'custom_price'])
+            ->withPivot(['is_addon', 'custom_price', 'quantity'])
             ->withTimestamps();
     }
 

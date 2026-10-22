@@ -55,11 +55,18 @@ class FinalizeDealAction
                 continue;
             }
 
-            $taken = $this->quota->itemTakenCount($item->id, $deal->id);
+            $units = (int) ($item->pivot->quantity ?? 0);
 
-            if ($taken + 1 > $item->quota) {
+            // Shared inclusions (NULL quantity) are not sellable inventory.
+            if ($units === 0) {
+                continue;
+            }
+
+            $taken = $this->quota->itemTakenUnits($item->id, $deal->id);
+
+            if ($taken + $units > $item->quota) {
                 throw new QuotaExceededException(
-                    __('Item ":name" is at full quota (:quota).', [
+                    __('Item ":name" is at full quota (:quota units).', [
                         'name' => $item->name,
                         'quota' => $item->quota,
                     ])

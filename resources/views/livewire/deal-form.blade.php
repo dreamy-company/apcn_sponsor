@@ -74,14 +74,23 @@
                         <p class="mt-1 text-sm text-base-content/60">{{ __('Who initiated the deal and which sponsor is it with.') }}</p>
 
                         <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                            <x-select
-                                :label="__('Doctor (Initiator)')"
-                                wire:model="doctorId"
-                                :options="$doctors"
-                                option-value="id"
-                                option-label="name"
-                                :placeholder="__('Select doctor...')"
-                            />
+                            <div>
+                                <x-select
+                                    :label="__('Doctor (Initiator)')"
+                                    wire:model="doctorId"
+                                    :options="$doctors"
+                                    option-value="id"
+                                    option-label="name"
+                                    :placeholder="__('Select doctor...')"
+                                />
+                                <x-button
+                                    type="button"
+                                    icon="o-plus"
+                                    :label="__('Add new doctor')"
+                                    class="btn-outline btn-sm mt-2"
+                                    wire:click="openDoctorModal"
+                                />
+                            </div>
                             <x-input :label="__('Company Name')" wire:model="companyName" placeholder="PT Contoh Sejahtera" />
                             <x-input :label="__('PIC Name')" wire:model="picName" :placeholder="__('Budi Santoso')" />
                             <x-input :label="__('PIC Contact')" wire:model="picContact" placeholder="+62 812 3456 7890" />
@@ -142,17 +151,27 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                            @if ($item['is_addon'])
+                                            <div class="flex items-center gap-2">
                                                 <x-input
-                                                    wire:model="items.{{ $index }}.custom_price"
-                                                    class="w-28"
+                                                    wire:model.live="items.{{ $index }}.quantity"
+                                                    class="w-20"
                                                     type="number"
                                                     min="0"
-                                                    step="0.01"
-                                                    :placeholder="__('Price')"
+                                                    :placeholder="__('Qty')"
                                                     @click.stop
                                                 />
-                                            @endif
+                                                @if ($item['is_addon'])
+                                                    <x-input
+                                                        wire:model="items.{{ $index }}.custom_price"
+                                                        class="w-28"
+                                                        type="number"
+                                                        min="0"
+                                                        step="0.01"
+                                                        :placeholder="__('Price')"
+                                                        @click.stop
+                                                    />
+                                                @endif
+                                            </div>
                                         </label>
                                     @empty
                                         <p class="text-base-content/50">{{ __('No items in the catalog yet.') }}</p>
@@ -237,7 +256,7 @@
                                 <div class="mt-1 flex flex-wrap gap-1.5">
                                     @forelse ($checkedItems as $item)
                                         <span class="badge badge-soft {{ $item['is_addon'] ? 'badge-info' : 'badge-ghost' }}">
-                                            {{ $item['name'] }}{{ $item['is_addon'] && $item['custom_price'] !== '' ? ' · Rp '.number_format((float) $item['custom_price'], 0, ',', '.') : '' }}
+                                            {{ $item['name'] }}{{ ($item['quantity'] ?? null) === null ? ' · '.__('shared') : (($item['quantity'] ?? 1) != 1 ? ' × '.$item['quantity'] : '') }}{{ $item['is_addon'] && $item['custom_price'] !== '' ? ' · Rp '.number_format((float) $item['custom_price'], 0, ',', '.') : '' }}
                                         </span>
                                     @empty
                                         <span class="text-sm text-base-content/50">{{ __('No items selected.') }}</span>
@@ -284,4 +303,30 @@
             </x-card>
         </div>
     </div>
+
+    {{-- Add doctor without leaving the wizard --}}
+    <x-modal
+        wire:model="showDoctorModal"
+        x-on:close="$wire.closeDoctorModal()"
+        :title="__('New Doctor')"
+        box-class="max-w-md"
+    >
+        <div class="space-y-4">
+            <p class="text-sm text-base-content/60">
+                {{ __('Doctors are non-login initiators. A public read-only link is generated automatically.') }}
+            </p>
+            <x-input :label="__('Name')" wire:model="newDoctorName" :placeholder="__('Dr. Budi Santoso')" />
+            <x-input
+                :label="__('Contact')"
+                :hint="__('phone / WhatsApp (optional)')"
+                wire:model="newDoctorPhone"
+                placeholder="+62 812 3456 7890"
+            />
+        </div>
+
+        <div class="mt-6 flex justify-end gap-2">
+            <x-button :label="__('Cancel')" type="button" class="btn-ghost" wire:click="closeDoctorModal" />
+            <x-button :label="__('Create Doctor')" type="button" class="btn-primary" wire:click="createDoctor" spinner="createDoctor" />
+        </div>
+    </x-modal>
 </section>

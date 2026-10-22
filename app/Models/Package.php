@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,10 +24,38 @@ class Package extends Model
     /** @use HasFactory<PackageFactory> */
     use HasFactory;
 
-    /** @return BelongsToMany<Item, $this, Pivot> */
+    /** @return BelongsToMany<Item, $this, PackageItem> */
     public function items(): BelongsToMany
     {
-        return $this->belongsToMany(Item::class, 'package_item')->withTimestamps();
+        return $this->belongsToMany(Item::class, 'package_item')
+            ->using(PackageItem::class)
+            ->withPivot('quantity')
+            ->withTimestamps();
+    }
+
+    /**
+     * Units of the tier's own type included (booth, registration, ...).
+     */
+    public function unitsOfType(string $type): int
+    {
+        return (int) $this->items
+            ->where('type', $type)
+            ->sum(fn (Item $item): int => (int) ($item->getAttribute('pivot')->quantity ?? 0));
+    }
+
+    public function boothUnits(): int
+    {
+        return $this->unitsOfType('booth');
+    }
+
+    public function areaM2(): int
+    {
+        return $this->boothUnits() * 9;
+    }
+
+    public function compRegistrations(): int
+    {
+        return $this->unitsOfType('registration');
     }
 
     /** @return HasMany<Deal, $this> */

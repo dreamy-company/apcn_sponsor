@@ -24,13 +24,23 @@
 
                 <div>
                     <label class="fieldset-label mb-2 block text-sm font-semibold">{{ __('Items in Package') }}</label>
+                    <p class="mb-2 text-xs text-base-content/50">{{ __('Qty = units included in the tier (booths, registrations, sessions). Leave blank for a shared inclusion.') }}</p>
 
                     <div class="space-y-2">
                         @forelse ($items as $item)
-                            <label class="flex cursor-pointer items-center gap-3 rounded-box border border-base-300 p-3">
-                                <x-checkbox wire:model="selectedItems" value="{{ $item->id }}" />
-                                <span class="text-sm">{{ $item->name }}</span>
-                            </label>
+                            <div class="flex items-center gap-3 rounded-box border border-base-300 p-3">
+                                <label class="flex grow cursor-pointer items-center gap-3">
+                                    <x-checkbox wire:model="selectedItems" value="{{ $item->id }}" />
+                                    <span class="text-sm">{{ $item->name }}</span>
+                                </label>
+                                <x-input
+                                    wire:model="itemQuantities.{{ $item->id }}"
+                                    type="number"
+                                    min="0"
+                                    class="w-24"
+                                    :placeholder="__('shared')"
+                                />
+                            </div>
                         @empty
                             <p class="text-base-content/50">{{ __('No items in the catalog yet.') }}</p>
                         @endforelse

@@ -5,7 +5,9 @@ namespace App\Livewire;
 use App\Actions\Deal\CreateDealAction;
 use App\Actions\Deal\StoreDealAssetAction;
 use App\Actions\Deal\UpdateDealAction;
+use App\Actions\Doctor\CreateDoctorAction;
 use App\DTOs\Deal\DealData;
+use App\DTOs\Doctor\DoctorData;
 use App\Enums\UserRole;
 use App\Models\Deal;
 use App\Models\Item;
@@ -42,11 +44,17 @@ class DealForm extends Component
 
     public string $picContact = '';
 
+    public bool $showDoctorModal = false;
+
+    public string $newDoctorName = '';
+
+    public string $newDoctorPhone = '';
+
     public ?int $packageId = null;
 
     public string $finalPrice = '';
 
-    /** @var array<int, array{item_id: int, name: string, type: string|null, quota: int|null, is_addon: bool, checked: bool, custom_price: string}> */
+    /** @var array<int, array{item_id: int, name: string, type: string|null, quota: int|null, default_price: string|null, is_addon: bool, checked: bool, quantity: int|null, custom_price: string}> */
     public array $items = [];
 
     /** @var array<int, array{description: string, due_date: string, amount: string}> */
@@ -86,6 +94,7 @@ class DealForm extends Component
                     $item->id => [
                         'is_addon' => (bool) $pivot->is_addon,
                         'custom_price' => $pivot->custom_price ?? '',
+                        'quantity' => $pivot->quantity,
                     ],
                 ];
             })->all());
@@ -98,6 +107,45 @@ class DealForm extends Component
         if ($deal) {
             $this->maxVisited = self::TOTAL_STEPS;
         }
+    }
+
+    /**
+     * Open the "add doctor" modal without leaving the deal wizard.
+     */
+    public function openDoctorModal(): void
+    {
+        $this->resetValidation(['newDoctorName', 'newDoctorPhone']);
+        $this->newDoctorName = '';
+        $this->newDoctorPhone = '';
+        $this->showDoctorModal = true;
+    }
+
+    public function closeDoctorModal(): void
+    {
+        $this->showDoctorModal = false;
+        $this->resetValidation(['newDoctorName', 'newDoctorPhone']);
+    }
+
+    /**
+     * Create a non-login doctor and select it as the deal initiator.
+     */
+    public function createDoctor(): void
+    {
+        $validated = $this->validate([
+            'newDoctorName' => ['required', 'string', 'max:255'],
+            'newDoctorPhone' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $doctor = app(CreateDoctorAction::class)->execute(new DoctorData(
+            name: $validated['newDoctorName'],
+            phone: $validated['newDoctorPhone'] !== '' && $validated['newDoctorPhone'] !== null
+                ? $validated['newDoctorPhone']
+                : null,
+        ));
+
+        $this->doctorId = $doctor->id;
+        $this->showDoctorModal = false;
+        $this->reset('newDoctorName', 'newDoctorPhone');
     }
 
     /**
@@ -175,14 +223,57 @@ class DealForm extends Component
                 continue;
             }
 
-            $taken = $quota->itemTakenCount((int) $row['item_id'], $this->deal?->id);
+            $units = $this->rowUnits($row);
 
-            if ($quota->isFull($row['quota'], $taken)) {
-                return __('Item ":name" is at full quota.', ['name' => $row['name']]);
+            if ($units === 0) {
+                continue;
+            }
+
+            $taken = $quota->itemTakenUnits((int) $row['item_id'], $this->deal?->id);
+
+            if ($taken + $units > $row['quota']) {
+                return __('Item ":name" is at full quota (:quota units).', [
+                    'name' => $row['name'],
+                    'quota' => $row['quota'],
+                ]);
             }
         }
 
         return null;
+    }
+
+    /**
+     * Units on a wizard row. A missing key means an add-on (1 unit); an
+     * explicit NULL is a shared inclusion that consumes no quota.
+     *
+     * @param  array{quantity?: int|null}  $row
+     */
+    protected function rowUnits(array $row): int
+    {
+        if (! array_key_exists('quantity', $row)) {
+            return 1;
+        }
+
+        return $row['quantity'] === null ? 0 : max(0, (int) $row['quantity']);
+    }
+
+    /**
+     * Value persisted on the deal line: explicit NULL stays shared, a missing
+     * key defaults to one unit.
+     *
+     * @param  array{quantity?: int|string|null}  $row
+     */
+    protected function rowQuantity(array $row): ?int
+    {
+        if (! array_key_exists('quantity', $row)) {
+            return 1;
+        }
+
+        if ($row['quantity'] === null || $row['quantity'] === '') {
+            return null;
+        }
+
+        return max(0, (int) $row['quantity']);
     }
 
     public function updatedPackageId(): void
@@ -199,6 +290,7 @@ class DealForm extends Component
             if ($row['is_addon'] && isset($current[$row['item_id']])) {
                 $row['checked'] = $current[$row['item_id']]['checked'];
                 $row['custom_price'] = $current[$row['item_id']]['custom_price'];
+                $row['quantity'] = $current[$row['item_id']]['quantity'];
             }
 
             return $row;
@@ -207,6 +299,36 @@ class DealForm extends Component
         if ($this->packageId) {
             $package = Package::find($this->packageId);
             $this->finalPrice = (string) ($package->default_price ?? $this->finalPrice);
+        }
+    }
+
+    /**
+     * Keep an add-on line price in step with its quantity (unit rate × units).
+     */
+    public function updatedItems(mixed $value, ?string $key = null): void
+    {
+        if ($key === null || ! str_contains($key, '.')) {
+            return;
+        }
+
+        [$index, $field] = explode('.', $key, 2);
+        $index = (int) $index;
+        $row = $this->items[$index] ?? null;
+
+        if ($row === null || ! $row['is_addon'] || ($row['default_price'] ?? null) === null) {
+            return;
+        }
+
+        $unit = (float) $row['default_price'];
+
+        if ($field === 'quantity' && $row['checked']) {
+            $qty = $value === null || $value === '' ? 1 : max(0, (int) $value);
+            $this->items[$index]['custom_price'] = (string) (int) round($unit * $qty);
+        }
+
+        if ($field === 'checked' && $value && $row['custom_price'] === '') {
+            $qty = $row['quantity'] === null ? 1 : max(1, (int) $row['quantity']);
+            $this->items[$index]['custom_price'] = (string) (int) round($unit * $qty);
         }
     }
 
@@ -232,6 +354,7 @@ class DealForm extends Component
                 'item_id' => (int) $row['item_id'],
                 'is_addon' => (bool) $row['is_addon'],
                 'custom_price' => $row['custom_price'] !== '' ? (string) $row['custom_price'] : null,
+                'quantity' => $this->rowQuantity($row),
             ])
             ->all();
 
@@ -277,11 +400,11 @@ class DealForm extends Component
     {
         $quota = app(QuotaService::class);
 
-        // taken (finalized) counts keyed by item / package id, excluding this deal.
+        // Units taken (finalized) keyed by item / package id, excluding this deal.
         $itemsTaken = collect($this->items)
             ->filter(fn (array $row): bool => ($row['quota'] ?? null) !== null)
             ->mapWithKeys(fn (array $row): array => [
-                $row['item_id'] => $quota->itemTakenCount((int) $row['item_id'], $this->deal?->id),
+                $row['item_id'] => $quota->itemTakenUnits((int) $row['item_id'], $this->deal?->id),
             ])
             ->all();
 
@@ -303,32 +426,50 @@ class DealForm extends Component
     }
 
     /**
-     * @param  array<int, array{is_addon: bool, custom_price: string}>|null  $dealItemMap
+     * @param  array<int, array{is_addon: bool, custom_price: string, quantity: int|null}>|null  $dealItemMap
      */
     protected function rebuildItems(?array $dealItemMap = null): void
     {
-        $packageItemIds = $this->packageId
-            ? Package::findOrFail($this->packageId)->items()->pluck('items.id')->all()
-            : [];
+        $packageItems = [];
+
+        if ($this->packageId) {
+            $packageItems = Package::with('items')->findOrFail($this->packageId)
+                ->items
+                ->mapWithKeys(fn (Item $item): array => [
+                    $item->id => $item->getAttribute('pivot')->quantity,
+                ])
+                ->all();
+        }
 
         $this->items = Item::orderBy('name')->get()
-            ->map(function (Item $item) use ($packageItemIds, $dealItemMap): array {
-                $inDeal = $dealItemMap !== null && isset($dealItemMap[$item->id]);
+            ->map(function (Item $item) use ($packageItems, $dealItemMap): array {
+                $inDeal = $dealItemMap !== null && array_key_exists($item->id, $dealItemMap);
+                $inPackage = array_key_exists($item->id, $packageItems);
 
                 $isAddon = $inDeal
                     ? $dealItemMap[$item->id]['is_addon']
-                    : ! in_array($item->id, $packageItemIds, true);
+                    : ! $inPackage;
+
+                $quantity = $inDeal
+                    ? $dealItemMap[$item->id]['quantity']
+                    : ($inPackage ? $packageItems[$item->id] : 1);
+
+                $quantity = $quantity === null ? null : (int) $quantity;
 
                 return [
                     'item_id' => $item->id,
                     'name' => $item->name,
                     'type' => $item->type,
                     'quota' => $item->quota,
+                    'default_price' => $item->default_price !== null ? (string) $item->default_price : null,
                     'is_addon' => $isAddon,
                     'checked' => $inDeal || ! $isAddon,
+                    'quantity' => $quantity,
                     'custom_price' => $inDeal
                         ? $dealItemMap[$item->id]['custom_price']
-                        : ($isAddon && $item->default_price !== null ? (string) $item->default_price : ''),
+                        : ($isAddon && $item->default_price !== null
+                            ? (string) (int) round((float) $item->default_price * ($quantity === null ? 1 : $quantity))
+                            : ''),
                 ];
             })
             ->all();
@@ -372,6 +513,7 @@ class DealForm extends Component
             'packageId' => ['nullable', 'integer', Rule::exists('packages', 'id')],
             'finalPrice' => ['required', 'numeric', 'min:0'],
             'items.*.checked' => ['boolean'],
+            'items.*.quantity' => ['nullable', 'integer', 'min:0'],
             'items.*.custom_price' => ['nullable', 'numeric', 'min:0'],
             'assets' => ['array'],
             'assets.*' => ['file', 'max:51200'],

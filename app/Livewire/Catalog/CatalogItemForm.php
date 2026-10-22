@@ -5,7 +5,9 @@ namespace App\Livewire\Catalog;
 use App\Actions\Catalog\CreateItemAction;
 use App\Actions\Catalog\UpdateItemAction;
 use App\DTOs\Catalog\ItemData;
+use App\Enums\ItemSharing;
 use App\Models\Item;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Component;
 
@@ -16,6 +18,8 @@ class CatalogItemForm extends Component
     public string $name = '';
 
     public string $type = '';
+
+    public string $sharing = '';
 
     public ?int $quota = null;
 
@@ -32,6 +36,7 @@ class CatalogItemForm extends Component
         if ($item) {
             $this->name = $item->name;
             $this->type = $item->type ?? '';
+            $this->sharing = $item->sharing instanceof ItemSharing ? $item->sharing->value : '';
             $this->quota = $item->quota;
             $this->defaultPrice = $item->default_price !== null ? (string) $item->default_price : '';
             $this->requiresMaterial = (bool) $item->requires_material;
@@ -45,6 +50,9 @@ class CatalogItemForm extends Component
         $data = new ItemData(
             name: $validated['name'],
             type: $validated['type'] !== '' && $validated['type'] !== null ? $validated['type'] : null,
+            sharing: $validated['sharing'] !== '' && $validated['sharing'] !== null
+                ? ItemSharing::from($validated['sharing'])
+                : null,
             quota: $validated['quota'] !== null && $validated['quota'] !== '' ? (int) $validated['quota'] : null,
             defaultPrice: $validated['defaultPrice'] !== '' && $validated['defaultPrice'] !== null ? (string) $validated['defaultPrice'] : null,
             requiresMaterial: $validated['requiresMaterial'],
@@ -61,7 +69,11 @@ class CatalogItemForm extends Component
 
     public function render(): View
     {
-        return view('livewire.catalog.item-form');
+        return view('livewire.catalog.item-form', [
+            'sharingOptions' => collect(ItemSharing::cases())
+                ->map(fn (ItemSharing $case): array => ['id' => $case->value, 'name' => $case->label()])
+                ->all(),
+        ]);
     }
 
     /**
@@ -72,6 +84,7 @@ class CatalogItemForm extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'type' => ['nullable', 'string', 'max:100'],
+            'sharing' => ['nullable', Rule::enum(ItemSharing::class)],
             'quota' => ['nullable', 'integer', 'min:0'],
             'defaultPrice' => ['nullable', 'numeric', 'min:0'],
             'requiresMaterial' => ['boolean'],

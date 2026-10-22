@@ -13,6 +13,7 @@ class CreateItemAction
         return DB::transaction(fn (): Item => Item::create([
             'name' => $data->name,
             'type' => $data->type,
+            'sharing' => $data->sharing,
             'quota' => $data->quota,
             'default_price' => $data->defaultPrice,
             'requires_material' => $data->requiresMaterial,

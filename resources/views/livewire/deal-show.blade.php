@@ -89,6 +89,7 @@
                         <tr>
                             <th>{{ __('Item') }}</th>
                             <th>{{ __('Type') }}</th>
+                            <th>{{ __('Qty') }}</th>
                             <th>{{ __('Custom Price') }}</th>
                         </tr>
                     </thead>
@@ -101,10 +102,11 @@
                                         {{ $item->pivot->is_addon ? __('Add-on') : __('Package item') }}
                                     </span>
                                 </td>
+                                <td>{{ $item->pivot->quantity === null ? __('shared') : $item->pivot->quantity }}</td>
                                 <td>{{ $item->pivot->custom_price !== null ? 'Rp '.number_format((float) $item->pivot->custom_price, 0, ',', '.') : '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="3" class="text-center text-base-content/50">{{ __('No items.') }}</td></tr>
+                            <tr><td colspan="4" class="text-center text-base-content/50">{{ __('No items.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

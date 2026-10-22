@@ -156,12 +156,12 @@ users (id, name, role [j4u|doctor], email, password, ...auth columns)
   └─< doctor_id
 sponsors (id, company_name, pic_name, pic_contact)
   └─< sponsor_id
-packages (id, name, default_price)
+packages (id, name, default_price, quota?)
   └─< package_id (nullable)
-items (id, name, type?, requires_material)
-package_item (package_id, item_id)          -- many-to-many
+items (id, name, type?, sharing?, quota?, default_price?, requires_material)
+package_item (package_id, item_id, quantity?)   -- quantity: units included in the tier
 deals (id, deal_number UNIQUE, doctor_id, sponsor_id, package_id?, final_price, status [draft|finalized])
-deal_items (deal_id, item_id, is_addon, custom_price?)  -- many-to-many w/ pivot casts
+deal_items (deal_id, item_id, is_addon, custom_price?, quantity?)  -- many-to-many w/ pivot casts
 payment_terms (id, deal_id, description, due_date, amount, status [pending|paid])
 material_deadlines (id, deal_id, item_id, material_name, due_date?, status [pending|received], received_at?)
 activity_logs (id, deal_id, user_id?, action, details JSON, created_at)
@@ -172,6 +172,9 @@ activity_logs (id, deal_id, user_id?, action, details JSON, created_at)
 - `deals.package_id` is **nullable** — a deal may be built from custom items only.
 - `material_deadlines.due_date` is **nullable**: deadlines are set by J4U after the checklist is generated (they are not known at finalize time). This deviates from the PRD's implied non-null and is documented in the migration comment.
 - `deal_items` uses a dedicated pivot model `App\Models\DealItem` so `is_addon` (boolean) and `custom_price` (decimal:2) are properly cast.
+- `package_item.quantity` / `deal_items.quantity` hold the number of deliverable units (booths, registrations, sessions). `NULL` = a shared inclusion that consumes no quota. Both default to 1.
+- Item `quota` is consumed in the item's own unit: `QuotaService::itemTakenUnits()` sums finalized `deal_items.quantity`. Package `quota` is counted in sponsors (one finalized deal = one slot).
+- `items.sharing` records the prospectus placement model (`App\Enums\ItemSharing`: sole, co, shared, rotating).
 - `activity_logs.details` is a JSON object; for updates it is a `field => {old, new}` map; for creates it mirrors the model attributes. `created_at` only (no `updated_at`).
 
 ### 4.3 Enumerations (PHP backed enums)
@@ -182,6 +185,7 @@ activity_logs (id, deal_id, user_id?, action, details JSON, created_at)
 | `App\Enums\DealStatus` | `draft`, `finalized` |
 | `App\Enums\PaymentStatus` | `pending`, `paid` |
 | `App\Enums\MaterialStatus` | `pending`, `received` |
+| `App\Enums\ItemSharing` | `sole`, `co`, `shared`, `rotating` |
 
 ---
 
@@ -283,7 +287,7 @@ Traceability to the PRD's checklist, with current status:
 ## 11. Open Items / Known Gaps
 
 1. ~~Dashboard aggregate stats~~ — **done** (FR-26): `DashboardService` + `Dashboard` component, role-scoped, covered by `DashboardStatsTest`.
-2. **Database seeding** for the sponsor catalog (Diamond/Platinum/White Gold tiers) — **done** (`SponsorCatalogSeeder`), incl. demo users `j4u@apcn2027.local` / `doctor@apcn2027.local` and one finalized example deal.
+2. **Database seeding** — **done**. `SponsorCatalogSeeder` (idempotent: 7 tiers, 43 items) runs in every environment. `UserSeeder` creates exactly **one J4U admin** from `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` (a random password is generated when unset, and an existing password is never reset). Demo doctors and the finalized example deal live in `DemoDataSeeder`, which is skipped in production and can be disabled with `ADMIN_SEED_DEMO_DATA=false`.
 3. **Edit-after-finalize policy** is intentionally restricted (BR-05); reopening finalized deals is a future decision.
 4. ~~Production DB target verification~~ — **done**: migrations, seed, and the full test suite verified on **MySQL 8.0.30** (`phpunit.mysql.xml`). No Docker: app runs via Laragon directly.
 5. **User management** — **done** (FR-27…FR-30): J4U-only `/users` module (list/create/edit + guards), covered by `UserManagementTest`.

@@ -5,44 +5,48 @@ namespace Database\Seeders;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
+/**
+ * Seeds the single administrator account (Tim J4U). No doctor or demo user is
+ * created — production has exactly one login.
+ *
+ * Credentials come from config/admin.php (ADMIN_NAME, ADMIN_EMAIL,
+ * ADMIN_PASSWORD). When ADMIN_PASSWORD is empty a random password is generated
+ * on first creation and printed once. Re-running the seeder never resets an
+ * existing password unless ADMIN_PASSWORD is explicitly set.
+ *
+ * Idempotent — re-running updates the same admin instead of duplicating it.
+ */
 class UserSeeder extends Seeder
 {
-    /**
-     * Seed the login admin (J4U) and a few non-login doctors.
-     *
-     * Idempotent — re-running `db:seed` updates instead of duplicating.
-     * Admin login: admin@gmail.com / password. Doctors do not log in; they are
-     * reached through their public link (see the Doctors admin page).
-     */
     public function run(): void
     {
-        User::updateOrCreate(
-            ['email' => 'admin@gmail.com'],
-            [
-                'name' => 'Admin',
-                'password' => 'password',
-                'role' => UserRole::J4U,
-                'email_verified_at' => now(),
-            ]
-        );
+        $email = (string) config('admin.email');
+        $configuredPassword = config('admin.password');
 
-        $doctors = [
-            ['name' => 'Dr. Budi Santoso', 'phone' => '+62 812 1000 2000', 'public_token' => 'demo-doctor-budi'],
-            ['name' => 'Dr. Sari Lestari', 'phone' => '+62 813 3000 4000', 'public_token' => 'demo-doctor-sari'],
-        ];
+        $admin = User::firstOrNew(['email' => $email]);
+        $isNew = ! $admin->exists;
 
-        foreach ($doctors as $doctor) {
-            User::updateOrCreate(
-                ['public_token' => $doctor['public_token']],
-                [
-                    'name' => $doctor['name'],
-                    'phone' => $doctor['phone'],
-                    'role' => UserRole::Doctor,
-                    'email' => null,
-                    'password' => null,
-                ]
-            );
+        $admin->name = (string) config('admin.name');
+        $admin->role = UserRole::J4U;
+        $admin->email_verified_at = Carbon::now();
+
+        $plainPassword = null;
+
+        if ($isNew || filled($configuredPassword)) {
+            $plainPassword = filled($configuredPassword)
+                ? (string) $configuredPassword
+                : Str::password(20);
+
+            $admin->password = $plainPassword;
+        }
+
+        $admin->save();
+
+        if ($isNew && ! filled($configuredPassword)) {
+            $this->command->warn('Admin password (generated, simpan sekarang): '.$plainPassword);
         }
     }
 }

@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Catalog;
 
-use App\Enums\DealStatus;
 use App\Models\Item;
+use App\Services\QuotaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -12,6 +12,21 @@ use Mary\Traits\Toast;
 class CatalogItemIndex extends Component
 {
     use Toast;
+
+    /**
+     * daisyUI badge colour per item type (free-form string in the database).
+     *
+     * @var array<string, string>
+     */
+    private const TYPE_TONES = [
+        'booth' => 'badge-primary',
+        'symposium' => 'badge-info',
+        'naming' => 'badge-warning',
+        'branding' => 'badge-secondary',
+        'digital' => 'badge-success',
+        'facility' => 'badge-ghost',
+        'registration' => 'badge-ghost',
+    ];
 
     #[Url]
     public string $search = '';
@@ -42,10 +57,11 @@ class CatalogItemIndex extends Component
     {
         return view('livewire.catalog.item-index', [
             'items' => Item::query()
-                ->withCount(['deals as taken_count' => fn ($q) => $q->where('deals.status', DealStatus::Finalized->value)])
                 ->when($this->search !== '', fn ($q) => $q->where('name', 'like', '%'.$this->search.'%'))
                 ->orderBy('name')
                 ->get(),
+            'takenUnits' => app(QuotaService::class)->itemTakenUnitsByItem(),
+            'typeTones' => self::TYPE_TONES,
         ]);
     }
 

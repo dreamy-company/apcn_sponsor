@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property int $item_id
  * @property bool $is_addon
  * @property string|null $custom_price
+ * @property int|null $quantity
  */
 class DealItem extends Pivot
 {
@@ -19,6 +20,7 @@ class DealItem extends Pivot
         return [
             'is_addon' => 'boolean',
             'custom_price' => 'decimal:2',
+            'quantity' => 'integer',
         ];
     }
 }

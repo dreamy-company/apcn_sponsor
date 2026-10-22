@@ -27,7 +27,7 @@ class CatalogItemShow extends Component
 
         return view('livewire.catalog.item-show', [
             'deals' => $deals,
-            'taken' => app(QuotaService::class)->itemTakenCount($this->item->id),
+            'taken' => app(QuotaService::class)->itemTakenUnits($this->item->id),
         ]);
     }
 }

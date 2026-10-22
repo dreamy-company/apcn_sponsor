@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\DealStatus;
+use App\Enums\UserRole;
 use App\Livewire\DealForm;
+use App\Models\Deal;
 use App\Models\Item;
 use App\Models\Package;
 use App\Models\User;
@@ -83,5 +85,68 @@ class DealWizardTest extends TestCase
             'package_id' => $package->id,
             'status' => DealStatus::Draft->value,
         ]);
+    }
+
+    public function test_tier_quantities_are_copied_onto_the_deal(): void
+    {
+        $this->actingAs(User::factory()->j4u()->create());
+
+        $doctor = User::factory()->doctor()->create();
+        $booth = Item::factory()->create(['type' => 'booth']);
+        $package = Package::factory()->create(['default_price' => 250_000_000]);
+        $package->items()->attach($booth->id, ['quantity' => 8]);
+
+        Livewire::test(DealForm::class)
+            ->set('doctorId', $doctor->id)
+            ->set('companyName', 'PT Booth Delapan')
+            ->set('picName', 'Budi Santoso')
+            ->set('picContact', '+62 812 0000 0000')
+            ->call('nextStep')
+            ->set('packageId', $package->id)
+            ->call('nextStep')
+            ->set('paymentTerms', [
+                ['description' => 'Termin 1', 'due_date' => '2027-01-15', 'amount' => '250000000'],
+            ])
+            ->call('nextStep')
+            ->call('save');
+
+        $deal = Deal::whereHas('sponsor', fn ($q) => $q->where('company_name', 'PT Booth Delapan'))->firstOrFail();
+
+        $this->assertSame(8, $deal->items()->where('items.id', $booth->id)->first()->pivot->quantity);
+    }
+
+    public function test_j4u_can_create_a_doctor_from_the_wizard(): void
+    {
+        $this->actingAs(User::factory()->j4u()->create());
+
+        $component = Livewire::test(DealForm::class)
+            ->call('openDoctorModal')
+            ->assertSet('showDoctorModal', true)
+            ->set('newDoctorName', 'Dr. Baru')
+            ->set('newDoctorPhone', '+62 812 3456 7890')
+            ->call('createDoctor')
+            ->assertSet('showDoctorModal', false)
+            ->assertSee('Dr. Baru');
+
+        $doctor = User::where('name', 'Dr. Baru')->firstOrFail();
+
+        $this->assertSame(UserRole::Doctor, $doctor->role);
+        $this->assertSame('+62 812 3456 7890', $doctor->phone);
+        $this->assertNotNull($doctor->public_token);
+        $component->assertSet('doctorId', $doctor->id);
+    }
+
+    public function test_new_doctor_requires_a_name(): void
+    {
+        $this->actingAs(User::factory()->j4u()->create());
+
+        Livewire::test(DealForm::class)
+            ->call('openDoctorModal')
+            ->set('newDoctorName', '')
+            ->call('createDoctor')
+            ->assertHasErrors(['newDoctorName' => 'required'])
+            ->assertSet('showDoctorModal', true);
+
+        $this->assertSame(0, User::doctors()->count());
     }
 }

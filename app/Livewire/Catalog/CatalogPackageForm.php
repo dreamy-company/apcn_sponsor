@@ -25,6 +25,9 @@ class CatalogPackageForm extends Component
     /** @var list<int> */
     public array $selectedItems = [];
 
+    /** @var array<int, int|string|null> Item id => units included (blank = shared inclusion). */
+    public array $itemQuantities = [];
+
     public function mount(?Package $package = null): void
     {
         abort_unless(auth()->user()->isJ4u(), 403);
@@ -38,6 +41,9 @@ class CatalogPackageForm extends Component
             $this->defaultPrice = $package->default_price;
             $this->quota = $package->quota;
             $this->selectedItems = array_values($package->items->pluck('id')->all());
+            $this->itemQuantities = $package->items
+                ->mapWithKeys(fn (Item $item): array => [$item->id => $item->getAttribute('pivot')->quantity])
+                ->all();
         }
     }
 
@@ -45,11 +51,18 @@ class CatalogPackageForm extends Component
     {
         $validated = $this->validate();
 
+        $itemIds = array_values(collect($this->selectedItems)->map(fn (mixed $id): int => (int) $id)->all());
+
         $data = new PackageData(
             name: $validated['name'],
             defaultPrice: $validated['defaultPrice'],
             quota: $validated['quota'] !== null && $validated['quota'] !== '' ? (int) $validated['quota'] : null,
-            itemIds: array_values(collect($this->selectedItems)->map(fn (mixed $id): int => (int) $id)->all()),
+            itemIds: $itemIds,
+            itemQuantities: collect($itemIds)->mapWithKeys(function (int $id): array {
+                $raw = array_key_exists($id, $this->itemQuantities) ? $this->itemQuantities[$id] : 1;
+
+                return [$id => $raw === null || $raw === '' ? null : (int) $raw];
+            })->all(),
         );
 
         $this->package
@@ -79,6 +92,8 @@ class CatalogPackageForm extends Component
             'quota' => ['nullable', 'integer', 'min:0'],
             'selectedItems' => ['array'],
             'selectedItems.*' => ['integer', Rule::exists('items', 'id')],
+            'itemQuantities' => ['array'],
+            'itemQuantities.*' => ['nullable', 'integer', 'min:0'],
         ];
     }
 }

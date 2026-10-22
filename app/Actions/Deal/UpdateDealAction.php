@@ -51,7 +51,7 @@ class UpdateDealAction
     }
 
     /**
-     * @param  array<int, array{item_id: int, is_addon: bool, custom_price: string|null}>  $items
+     * @param  array<int, array{item_id: int, is_addon: bool, custom_price: string|null, quantity?: int|null}>  $items
      */
     protected function syncItems(Deal $deal, array $items): void
     {
@@ -61,6 +61,7 @@ class UpdateDealAction
                 'custom_price' => $item['custom_price'] !== '' && $item['custom_price'] !== null
                     ? $item['custom_price']
                     : null,
+                'quantity' => array_key_exists('quantity', $item) ? $item['quantity'] : 1,
             ],
         ])->all();
 

@@ -27,10 +27,12 @@ class GenerateMaterialDeadlines
                 continue;
             }
 
+            $quantity = (int) ($item->pivot->quantity ?? 0);
+
             MaterialDeadline::create([
                 'deal_id' => $deal->id,
                 'item_id' => $item->id,
-                'material_name' => $item->name,
+                'material_name' => $quantity > 1 ? "{$item->name} × {$quantity}" : $item->name,
                 'due_date' => null,
                 'status' => MaterialStatus::Pending,
             ]);

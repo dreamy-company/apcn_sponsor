@@ -15,7 +15,10 @@ use Illuminate\Support\Collection;
  */
 class SponsorshipReportService
 {
-    public function __construct(private readonly DashboardService $dashboard) {}
+    public function __construct(
+        private readonly DashboardService $dashboard,
+        private readonly QuotaService $quota,
+    ) {}
 
     /**
      * @return array{
@@ -47,12 +50,24 @@ class SponsorshipReportService
                 ->withCount(['deals as taken_count' => fn ($q) => $q->where('status', DealStatus::Finalized->value)])
                 ->orderByDesc('default_price')
                 ->get(),
-            'itemUptake' => Item::query()
-                ->whereNotNull('quota')
-                ->withCount(['deals as taken_count' => fn ($q) => $q->where('deals.status', DealStatus::Finalized->value)])
-                ->orderBy('name')
-                ->get(),
+            'itemUptake' => $this->itemUptake(),
         ];
+    }
+
+    /**
+     * Items with a quota, annotated with the units taken by finalized deals.
+     *
+     * @return Collection<int, Item>
+     */
+    private function itemUptake(): Collection
+    {
+        $taken = $this->quota->itemTakenUnitsByItem();
+
+        return Item::query()
+            ->whereNotNull('quota')
+            ->orderBy('name')
+            ->get()
+            ->each(fn (Item $item) => $item->setAttribute('taken_count', $taken[$item->id] ?? 0));
     }
 
     /**
