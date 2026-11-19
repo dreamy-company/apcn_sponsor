@@ -17,14 +17,15 @@ class Dashboard extends Component
 
     public function mount(): void
     {
-        if (auth()->user()->isJ4u()) {
-            // Ensure a public report link always exists for admins to share.
-            if (Setting::get('report_public_token') === null) {
-                Setting::set('report_public_token', Str::random(40));
-            }
+        // Global financial figures: admins only.
+        abort_unless(auth()->user()->isJ4u(), 403);
 
-            $this->accessCode = Setting::get('public_access_code', '') ?? '';
+        // Ensure a public report link always exists for admins to share.
+        if (Setting::get('report_public_token') === null) {
+            Setting::set('report_public_token', Str::random(40));
         }
+
+        $this->accessCode = Setting::get('public_access_code', '') ?? '';
     }
 
     public function regenerateReportLink(): void

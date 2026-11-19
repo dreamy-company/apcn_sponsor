@@ -7,8 +7,10 @@ use App\Models\Package;
 use App\Models\PaymentTerm;
 use App\Models\Setting;
 use App\Models\Sponsor;
+use App\Support\PublicAccess;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -17,8 +19,11 @@ class SponsorReport extends Component
 {
     public Sponsor $sponsor;
 
+    #[Locked]
     public string $token = '';
 
+    /** Mirrors the server-side session unlock; never trusted from the client. */
+    #[Locked]
     public bool $unlocked = false;
 
     public string $code = '';
@@ -31,24 +36,25 @@ class SponsorReport extends Component
 
         $this->token = $token;
         $this->sponsor = $sponsor;
-        $this->unlocked = (bool) session('public_report_unlocked', false);
+        $this->unlocked = PublicAccess::isUnlocked(PublicAccess::REPORT);
     }
 
     public function unlock(): void
     {
         $this->validate(['code' => ['required', 'string']]);
 
-        $expected = (string) Setting::get('public_access_code', '');
+        $result = PublicAccess::attempt(PublicAccess::REPORT, $this->code);
 
-        if ($expected !== '' && hash_equals($expected, $this->code)) {
-            session(['public_report_unlocked' => true]);
+        if ($result['ok']) {
             $this->unlocked = true;
             $this->reset('code');
 
             return;
         }
 
-        $this->addError('code', __('Incorrect access code.'));
+        $this->addError('code', $result['retryAfter'] > 0
+            ? __('Too many attempts. Try again in :seconds seconds.', ['seconds' => $result['retryAfter']])
+            : __('Incorrect access code.'));
     }
 
     /**
@@ -57,7 +63,7 @@ class SponsorReport extends Component
      */
     public function downloadProof(int $paymentTermId): StreamedResponse
     {
-        abort_unless(session('public_report_unlocked', false) === true, 403);
+        abort_unless(PublicAccess::isUnlocked(PublicAccess::REPORT), 403);
 
         $term = PaymentTerm::query()
             ->whereKey($paymentTermId)
@@ -69,6 +75,9 @@ class SponsorReport extends Component
 
     public function render(): View
     {
+        // Re-checked every request: a changed access code locks the page again.
+        $this->unlocked = PublicAccess::isUnlocked(PublicAccess::REPORT);
+
         $deals = $this->unlocked
             ? $this->sponsor->deals()
                 ->with(['sponsor', 'package', 'items', 'paymentTerms', 'materialDeadlines'])

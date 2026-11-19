@@ -4,17 +4,22 @@ namespace App\Livewire\Public;
 
 use App\Models\Setting;
 use App\Services\SponsorshipReportService;
+use App\Support\PublicAccess;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 #[Layout('layouts.public')]
 class SponsorshipReport extends Component
 {
+    /** Mirrors the server-side session unlock; never trusted from the client. */
+    #[Locked]
     public bool $unlocked = false;
 
     public string $code = '';
 
+    #[Locked]
     public string $token = '';
 
     public function mount(string $token): void
@@ -24,28 +29,32 @@ class SponsorshipReport extends Component
         abort_unless($expected !== null && $expected !== '' && hash_equals($expected, $token), 404);
 
         $this->token = $token;
-        $this->unlocked = (bool) session('public_report_unlocked', false);
+        $this->unlocked = PublicAccess::isUnlocked(PublicAccess::REPORT);
     }
 
     public function unlock(): void
     {
         $this->validate(['code' => ['required', 'string']]);
 
-        $expected = (string) Setting::get('public_access_code', '');
+        $result = PublicAccess::attempt(PublicAccess::REPORT, $this->code);
 
-        if ($expected !== '' && hash_equals($expected, $this->code)) {
-            session(['public_report_unlocked' => true]);
+        if ($result['ok']) {
             $this->unlocked = true;
             $this->reset('code');
 
             return;
         }
 
-        $this->addError('code', __('Incorrect access code.'));
+        $this->addError('code', $result['retryAfter'] > 0
+            ? __('Too many attempts. Try again in :seconds seconds.', ['seconds' => $result['retryAfter']])
+            : __('Incorrect access code.'));
     }
 
     public function render(): View
     {
+        // Re-checked every request: a changed access code locks the page again.
+        $this->unlocked = PublicAccess::isUnlocked(PublicAccess::REPORT);
+
         return view('livewire.public.sponsorship-report', [
             'report' => $this->unlocked ? app(SponsorshipReportService::class)->report() : null,
         ]);

@@ -161,7 +161,8 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // No self-registration: the app is admin-only. Admins are created
+        // under /users; doctors are non-login records under /doctors.
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

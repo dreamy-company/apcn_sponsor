@@ -3,10 +3,11 @@
 namespace App\Livewire\Public;
 
 use App\Models\PaymentTerm;
-use App\Models\Setting;
 use App\Models\User;
+use App\Support\PublicAccess;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -15,6 +16,8 @@ class DoctorPortal extends Component
 {
     public User $doctor;
 
+    /** Mirrors the server-side session unlock; never trusted from the client. */
+    #[Locked]
     public bool $unlocked = false;
 
     public string $code = '';
@@ -23,24 +26,25 @@ class DoctorPortal extends Component
     {
         $this->doctor = User::doctors()->where('public_token', $token)->firstOrFail();
 
-        $this->unlocked = (bool) session('public_portal_unlocked', false);
+        $this->unlocked = PublicAccess::isUnlocked(PublicAccess::PORTAL);
     }
 
     public function unlock(): void
     {
         $this->validate(['code' => ['required', 'string']]);
 
-        $expected = (string) Setting::get('public_access_code', '');
+        $result = PublicAccess::attempt(PublicAccess::PORTAL, $this->code);
 
-        if ($expected !== '' && hash_equals($expected, $this->code)) {
-            session(['public_portal_unlocked' => true]);
+        if ($result['ok']) {
             $this->unlocked = true;
             $this->reset('code');
 
             return;
         }
 
-        $this->addError('code', __('Incorrect access code.'));
+        $this->addError('code', $result['retryAfter'] > 0
+            ? __('Too many attempts. Try again in :seconds seconds.', ['seconds' => $result['retryAfter']])
+            : __('Incorrect access code.'));
     }
 
     /**
@@ -49,7 +53,7 @@ class DoctorPortal extends Component
      */
     public function downloadProof(int $paymentTermId): StreamedResponse
     {
-        abort_unless(session('public_portal_unlocked', false) === true, 403);
+        abort_unless(PublicAccess::isUnlocked(PublicAccess::PORTAL), 403);
 
         $term = PaymentTerm::query()
             ->whereKey($paymentTermId)
@@ -61,6 +65,9 @@ class DoctorPortal extends Component
 
     public function render(): View
     {
+        // Re-checked every request: a changed access code locks the page again.
+        $this->unlocked = PublicAccess::isUnlocked(PublicAccess::PORTAL);
+
         $deals = $this->unlocked
             ? $this->doctor->deals()
                 ->with(['sponsor', 'package', 'items', 'paymentTerms', 'materialDeadlines'])

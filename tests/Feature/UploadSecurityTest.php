@@ -12,6 +12,7 @@ use App\Models\DealAsset;
 use App\Models\PaymentTerm;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\PublicAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -128,9 +129,8 @@ class UploadSecurityTest extends TestCase
     {
         $term = $this->termWithProof();
 
-        // Even with the client-side flag forced on, no server-side unlock = no file.
+        // No server-side unlock = no file.
         Livewire::test(DoctorPortal::class, ['token' => $term->deal->doctor->public_token])
-            ->set('unlocked', true)
             ->call('downloadProof', $term->id)
             ->assertForbidden();
     }
@@ -153,6 +153,7 @@ class UploadSecurityTest extends TestCase
     public function test_sponsor_report_proof_download_is_gated_and_scoped(): void
     {
         Setting::set('report_public_token', 'report-token');
+        Setting::set('public_access_code', 'SECRET1');
         $term = $this->termWithProof();
         $otherTerm = $this->termWithProof();
 
@@ -162,7 +163,7 @@ class UploadSecurityTest extends TestCase
             ->call('downloadProof', $term->id)
             ->assertForbidden();
 
-        session(['public_report_unlocked' => true]);
+        $this->assertTrue(PublicAccess::attempt(PublicAccess::REPORT, 'SECRET1')['ok']);
 
         Livewire::test(SponsorReport::class, $params)
             ->call('downloadProof', $term->id)

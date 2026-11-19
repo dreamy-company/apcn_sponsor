@@ -33,22 +33,20 @@ Route::get('/d/{token}', DoctorPortal::class)->name('public.doctor');
 Route::get('/report/{token}', SponsorshipReport::class)->name('public.report');
 Route::get('/report/{token}/sponsor/{sponsor}', SponsorReport::class)->name('public.report.sponsor');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+// The whole authenticated app is admin-only (j4u). Doctors never log in.
+Route::middleware(['auth', 'verified', 'role:j4u'])->group(function () {
     Route::get('dashboard', Dashboard::class)->name('dashboard');
 
     Route::get('/deals', DealList::class)->name('deals.index');
 
-    // J4U-only write routes
-    Route::middleware('role:j4u')->group(function () {
-        // Defined before /deals/{deal} so 'create' is not captured by the wildcard.
-        Route::get('/deals/create', DealForm::class)->name('deals.create');
-        Route::get('/deals/{deal}/edit', DealForm::class)->name('deals.edit');
-    });
+    // Defined before /deals/{deal} so 'create' is not captured by the wildcard.
+    Route::get('/deals/create', DealForm::class)->name('deals.create');
+    Route::get('/deals/{deal}/edit', DealForm::class)->name('deals.edit');
 
     Route::get('/deals/{deal}', DealShow::class)->name('deals.show');
 
-    // Catalog management (J4U-only)
-    Route::middleware('role:j4u')->prefix('catalog')->group(function () {
+    // Catalog management
+    Route::prefix('catalog')->group(function () {
         Route::get('/items', CatalogItemIndex::class)->name('catalog.items.index');
         Route::get('/items/create', CatalogItemForm::class)->name('catalog.items.create');
         Route::get('/items/{item}/edit', CatalogItemForm::class)->name('catalog.items.edit');
@@ -61,21 +59,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/packages/{package}', CatalogPackageShow::class)->name('catalog.packages.show');
     });
 
-    // Sponsors (J4U-only) — companies and everything they took
-    Route::middleware('role:j4u')->prefix('sponsors')->group(function () {
+    // Sponsors — companies and everything they took
+    Route::prefix('sponsors')->group(function () {
         Route::get('/', SponsorIndex::class)->name('sponsors.index');
         Route::get('/{sponsor}', SponsorShow::class)->name('sponsors.show');
     });
 
-    // Doctors management (J4U-only) — non-login initiators with public links
-    Route::middleware('role:j4u')->prefix('doctors')->group(function () {
+    // Doctors — non-login initiators with public links
+    Route::prefix('doctors')->group(function () {
         Route::get('/', DoctorIndex::class)->name('doctors.index');
         Route::get('/create', DoctorForm::class)->name('doctors.create');
         Route::get('/{doctor}/edit', DoctorForm::class)->name('doctors.edit');
     });
 
-    // User management (J4U-only)
-    Route::middleware('role:j4u')->prefix('users')->group(function () {
+    // Administrator accounts
+    Route::prefix('users')->group(function () {
         Route::get('/', UserIndex::class)->name('users.index');
         Route::get('/create', UserForm::class)->name('users.create');
         Route::get('/{user}/edit', UserForm::class)->name('users.edit');
