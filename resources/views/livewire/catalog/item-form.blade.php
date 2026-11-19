@@ -9,8 +9,8 @@
         </div>
 
         <x-card>
-            <form wire:submit="save" class="space-y-4">
-                <x-input :label="__('Name')" wire:model="name" :placeholder="__('Booth 3x3m')" />
+            <x-form wire:submit="save" novalidate>
+                <x-input :label="__('Name')" wire:model="name" :placeholder="__('Booth 3x3m')" required />
 
                 <x-input
                     :label="__('Type')"
@@ -45,22 +45,20 @@
                     :placeholder="__('Unlimited')"
                 />
 
-                <div>
-                    <div class="flex items-center justify-between gap-4 rounded-box border border-base-300 p-3">
-                        <div>
-                            <div class="text-sm font-semibold">{{ __('Requires Material') }}</div>
-                            <div class="text-xs text-base-content/50">{{ __('Generates a material checklist item when a deal is finalized.') }}</div>
-                        </div>
-                        <x-toggle wire:model="requiresMaterial" />
-                    </div>
-                    @error('requiresMaterial') <div class="mt-1 text-error">{{ $message }}</div> @enderror
+                <div class="rounded-box border border-base-300 p-3">
+                    <x-toggle
+                        :label="__('Requires Material')"
+                        :hint="__('Generates a material checklist item when a deal is finalized.')"
+                        wire:model="requiresMaterial"
+                        right
+                    />
                 </div>
 
-                <div class="flex justify-end gap-3">
+                <x-slot:actions>
                     <x-button :label="__('Cancel')" :link="route('catalog.items.index')" class="btn-ghost" />
                     <x-button :label="$item ? __('Save Changes') : __('Create Item')" type="submit" class="btn-primary" spinner="save" />
-                </div>
-            </form>
+                </x-slot:actions>
+            </x-form>
         </x-card>
     </div>
 </section>

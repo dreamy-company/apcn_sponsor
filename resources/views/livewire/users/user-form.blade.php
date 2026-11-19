@@ -9,10 +9,10 @@
         </div>
 
         <x-card>
-            <form wire:submit="save" class="space-y-4">
+            <x-form wire:submit="save" novalidate>
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <x-input :label="__('Name')" wire:model="name" :placeholder="__('Committee member name')" />
-                    <x-input :label="__('Email')" wire:model="email" type="email" placeholder="admin@example.com" />
+                    <x-input :label="__('Name')" wire:model="name" :placeholder="__('Committee member name')" required />
+                    <x-input :label="__('Email')" wire:model="email" type="email" placeholder="admin@example.com" required />
 
                     <x-password
                         :label="__('Password')"
@@ -20,6 +20,7 @@
                         wire:model="password"
                         autocomplete="new-password"
                         placeholder="••••••••"
+                        :required="$user === null"
                         right
                     />
 
@@ -33,11 +34,11 @@
                     />
                 </div>
 
-                <div class="flex justify-end gap-3">
+                <x-slot:actions>
                     <x-button :label="__('Cancel')" :link="route('users.index')" class="btn-ghost" />
                     <x-button :label="$user ? __('Save Changes') : __('Create Administrator')" type="submit" class="btn-primary" spinner="save" />
-                </div>
-            </form>
+                </x-slot:actions>
+            </x-form>
         </x-card>
     </div>
 </section>

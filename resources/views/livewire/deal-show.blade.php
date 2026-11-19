@@ -161,9 +161,9 @@
                                 </td>
                                 <td>
                                     <div class="flex gap-1">
-                                        <x-button icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-sm btn-square" />
+                                        <x-button :tooltip="__('Download')" :aria-label="__('Download')" icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-sm btn-square" />
                                         @if (auth()->user()->isJ4u())
-                                            <x-button
+                                            <x-button :tooltip="__('Remove')" :aria-label="__('Remove')"
                                                 icon="o-trash"
                                                 wire:click="deleteAsset({{ $asset->id }})"
                                                 wire:confirm="{{ __('Remove this asset?') }}"
@@ -224,7 +224,7 @@
                                             </button>
                                             <span class="text-xs text-base-content/40">{{ $term->proofHumanSize() }}</span>
                                             @if (auth()->user()->isJ4u())
-                                                <x-button
+                                                <x-button :tooltip="__('Remove')" :aria-label="__('Remove')"
                                                     icon="o-trash"
                                                     wire:click="deleteProof({{ $term->id }})"
                                                     wire:confirm="{{ __('Remove this transfer proof?') }}"

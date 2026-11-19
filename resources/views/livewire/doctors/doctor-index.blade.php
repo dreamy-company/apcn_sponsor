@@ -25,6 +25,7 @@
         <x-card>
             <x-input
                 wire:model.live.debounce.300ms="search"
+                :aria-label="__('Search')"
                 icon="o-magnifying-glass"
                 :placeholder="__('Search doctors...')"
                 class="max-w-sm"
@@ -52,8 +53,8 @@
                                 </td>
                                 <td>
                                     <div class="flex gap-1">
-                                        <x-button icon="o-pencil" :link="route('doctors.edit', $doctor)" class="btn-ghost btn-sm btn-square" />
-                                        <x-button
+                                        <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('doctors.edit', $doctor)" class="btn-ghost btn-sm btn-square" />
+                                        <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
                                             icon="o-trash"
                                             wire:click="delete({{ $doctor->id }})"
                                             wire:confirm="{{ __('Delete this doctor?') }}"

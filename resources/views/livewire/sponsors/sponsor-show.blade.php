@@ -120,9 +120,9 @@
                                     <button type="button" wire:click="downloadAsset({{ $asset->id }})" class="link link-primary truncate text-start text-sm font-semibold">{{ $asset->displayName() }}</button>
                                     <div class="flex shrink-0 items-center gap-2">
                                         <span class="text-xs text-base-content/50">{{ $asset->humanSize() }}</span>
-                                        <x-button icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-xs btn-square" />
+                                        <x-button :tooltip="__('Download')" :aria-label="__('Download')" icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-xs btn-square" />
                                         @if (auth()->user()->isJ4u())
-                                            <x-button
+                                            <x-button :tooltip="__('Remove')" :aria-label="__('Remove')"
                                                 icon="o-trash"
                                                 wire:click="deleteAsset({{ $asset->id }})"
                                                 wire:confirm="{{ __('Remove this asset?') }}"

@@ -67,7 +67,7 @@
 
             {{-- Right: current step --}}
             <x-card>
-                <form wire:submit="save">
+                <form wire:submit="save" novalidate>
                     {{-- STEP 1 · Initiation --}}
                     <div @class(['hidden' => $currentStep !== 1])>
                         <h2 class="text-lg font-extrabold">{{ __('Initiation') }}</h2>
@@ -78,6 +78,7 @@
                                 <x-select
                                     :label="__('Doctor (Initiator)')"
                                     wire:model="doctorId"
+                                    required
                                     :options="$doctors"
                                     option-value="id"
                                     option-label="name"
@@ -95,6 +96,7 @@
                                 <x-input
                                     :label="__('Company Name')"
                                     wire:model.blur="companyName"
+                                    required
                                     list="sponsor-options"
                                     autocomplete="off"
                                     placeholder="PT Contoh Sejahtera"
@@ -108,8 +110,8 @@
                                     @endforeach
                                 </datalist>
                             </div>
-                            <x-input :label="__('PIC Name')" wire:model="picName" :placeholder="__('Budi Santoso')" />
-                            <x-input :label="__('PIC Contact')" wire:model="picContact" placeholder="+62 812 3456 7890" />
+                            <x-input :label="__('PIC Name')" wire:model="picName" :placeholder="__('Budi Santoso')" required />
+                            <x-input :label="__('PIC Contact')" wire:model="picContact" placeholder="+62 812 3456 7890" required />
                         </div>
                     </div>
 
@@ -145,16 +147,21 @@
                                             $full = $itemQuota !== null && $taken >= $itemQuota;
                                             $blocked = $full && ! $item['checked'];
                                         @endphp
-                                        <label @class([
+                                        <div wire:key="deal-item-{{ $item['item_id'] }}" @class([
                                             'flex items-start justify-between gap-3 rounded-box border p-3 transition',
-                                            'cursor-pointer' => ! $blocked,
-                                            'cursor-not-allowed opacity-60' => $blocked,
+                                            'opacity-60' => $blocked,
                                             'border-primary bg-primary-soft' => $item['checked'],
                                             'border-base-300 hover:border-primary/40' => ! $item['checked'] && ! $blocked,
                                             'border-base-300' => $blocked,
                                         ])>
-                                            <div class="flex items-start gap-3">
-                                                <x-checkbox wire:model.live="items.{{ $index }}.checked" @disabled($blocked) />
+                                            {{-- Only the checkbox and its text form the label; the inputs stay outside it. --}}
+                                            <label @class(['flex grow items-start gap-3', 'cursor-pointer' => ! $blocked, 'cursor-not-allowed' => $blocked])>
+                                                <input
+                                                    type="checkbox"
+                                                    class="checkbox mt-0.5"
+                                                    wire:model.live="items.{{ $index }}.checked"
+                                                    @disabled($blocked)
+                                                />
                                                 <div>
                                                     <div class="text-sm font-semibold">{{ $item['name'] }}</div>
                                                     <div class="flex flex-wrap items-center gap-1.5 text-xs text-base-content/50">
@@ -166,7 +173,7 @@
                                                         @endif
                                                     </div>
                                                 </div>
-                                            </div>
+                                            </label>
                                             <div class="flex items-center gap-2">
                                                 <x-input
                                                     wire:model.live="items.{{ $index }}.quantity"
@@ -174,7 +181,7 @@
                                                     type="number"
                                                     min="0"
                                                     :placeholder="__('Qty')"
-                                                    @click.stop
+                                                    :aria-label="__('Quantity for :item', ['item' => $item['name']])"
                                                 />
                                                 @if ($item['is_addon'])
                                                     <x-money-input
@@ -182,11 +189,10 @@
                                                         class="w-36"
                                                         :placeholder="__('Price')"
                                                         :aria-label="__('Price for :item', ['item' => $item['name']])"
-                                                        @click.stop
                                                     />
                                                 @endif
                                             </div>
-                                        </label>
+                                        </div>
                                     @empty
                                         <p class="text-base-content/50">{{ __('No items in the catalog yet.') }}</p>
                                     @endforelse
@@ -194,7 +200,7 @@
                                 @error('items') <div class="mt-1 text-error">{{ $message }}</div> @enderror
                             </div>
 
-                            <x-money-input :label="__('Final Price (IDR)')" wire:model="finalPrice" placeholder="0" />
+                            <x-money-input :label="__('Final Price (IDR)')" wire:model="finalPrice" placeholder="0" required />
 
                             <div>
                                 <x-file
@@ -221,10 +227,10 @@
 
                         <div class="mt-4 space-y-3">
                             @foreach ($paymentTerms as $index => $term)
-                                <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end">
-                                    <x-input :label="__('Description')" wire:model="paymentTerms.{{ $index }}.description" :placeholder="__('Termin 1 (DP 50%)')" />
-                                    <x-input :label="__('Due Date')" wire:model="paymentTerms.{{ $index }}.due_date" type="date" />
-                                    <x-money-input :label="__('Amount (IDR)')" wire:model="paymentTerms.{{ $index }}.amount" placeholder="0" />
+                                <div wire:key="term-{{ $term['id'] ?? 'new-'.$index }}" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end">
+                                    <x-input :label="__('Description')" wire:model="paymentTerms.{{ $index }}.description" :placeholder="__('Termin 1 (DP 50%)')" required />
+                                    <x-input :label="__('Due Date')" wire:model="paymentTerms.{{ $index }}.due_date" type="date" required />
+                                    <x-money-input :label="__('Amount (IDR)')" wire:model="paymentTerms.{{ $index }}.amount" placeholder="0" required />
                                     <x-button icon="o-trash" type="button" wire:click="removePaymentTerm({{ $index }})" class="btn-ghost btn-circle text-error" :aria-label="__('Remove term')" />
                                 </div>
                             @endforeach
@@ -330,7 +336,7 @@
             <p class="text-sm text-base-content/60">
                 {{ __('Doctors are non-login initiators. A public read-only link is generated automatically.') }}
             </p>
-            <x-input :label="__('Name')" wire:model="newDoctorName" :placeholder="__('Dr. Budi Santoso')" />
+            <x-input :label="__('Name')" wire:model="newDoctorName" :placeholder="__('Dr. Budi Santoso')" required />
             <x-input
                 :label="__('Contact')"
                 :hint="__('phone / WhatsApp (optional)')"

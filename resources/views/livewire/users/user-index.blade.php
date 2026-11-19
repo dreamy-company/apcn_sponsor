@@ -11,6 +11,7 @@
         <x-card>
             <x-input
                 wire:model.live.debounce.300ms="search"
+                :aria-label="__('Search')"
                 icon="o-magnifying-glass"
                 :placeholder="__('Search administrators...')"
                 class="max-w-sm"
@@ -41,9 +42,9 @@
                                 <td>{{ $user->email }}</td>
                                 <td>
                                     <div class="flex gap-1">
-                                        <x-button icon="o-pencil" :link="route('users.edit', $user)" class="btn-ghost btn-sm btn-square" />
+                                        <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('users.edit', $user)" class="btn-ghost btn-sm btn-square" />
                                         @if ($user->id !== auth()->id())
-                                            <x-button
+                                            <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
                                                 icon="o-trash"
                                                 wire:click="delete({{ $user->id }})"
                                                 wire:confirm="{{ __('Delete this administrator?') }}"

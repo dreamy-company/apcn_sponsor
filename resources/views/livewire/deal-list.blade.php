@@ -14,6 +14,7 @@
             <div class="flex flex-col gap-3 sm:flex-row">
                 <x-input
                     wire:model.live.debounce.300ms="search"
+                :aria-label="__('Search')"
                     icon="o-magnifying-glass"
                     :placeholder="__('Search sponsor...')"
                     class="max-w-sm"

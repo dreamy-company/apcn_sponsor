@@ -35,8 +35,8 @@
                                 <td>{{ $package->items_count }} {{ __('items') }}</td>
                                 <td>
                                     <div class="flex gap-1">
-                                        <x-button icon="o-pencil" :link="route('catalog.packages.edit', $package)" class="btn-ghost btn-sm btn-square" />
-                                        <x-button
+                                        <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.packages.edit', $package)" class="btn-ghost btn-sm btn-square" />
+                                        <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
                                             icon="o-trash"
                                             wire:click="delete({{ $package->id }})"
                                             wire:confirm="{{ __('Delete this package?') }}"

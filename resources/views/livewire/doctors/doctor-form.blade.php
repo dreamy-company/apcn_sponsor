@@ -9,9 +9,9 @@
         </div>
 
         <x-card>
-            <form wire:submit="save" class="space-y-4">
+            <x-form wire:submit="save" novalidate>
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <x-input :label="__('Name')" wire:model="name" :placeholder="__('Dr. Budi Santoso')" />
+                    <x-input :label="__('Name')" wire:model="name" :placeholder="__('Dr. Budi Santoso')" required />
                     <x-input :label="__('Contact')" :hint="__('phone / WhatsApp (optional)')" wire:model="phone" placeholder="+62 812 3456 7890" />
                 </div>
 
@@ -19,11 +19,11 @@
                     <x-copy-field :label="__('Public link')" :value="$doctor->publicUrl()" />
                 @endif
 
-                <div class="flex justify-end gap-3">
+                <x-slot:actions>
                     <x-button :label="__('Cancel')" :link="route('doctors.index')" class="btn-ghost" />
                     <x-button :label="$doctor ? __('Save Changes') : __('Create Doctor')" type="submit" class="btn-primary" spinner="save" />
-                </div>
-            </form>
+                </x-slot:actions>
+            </x-form>
         </x-card>
     </div>
 </section>

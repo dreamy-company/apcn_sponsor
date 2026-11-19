@@ -166,7 +166,7 @@
                                     </div>
                                 </div>
 
-                                <x-button icon="o-trash" class="btn-ghost btn-sm btn-square text-error" wire:click="confirmDelete({{ $passkey['id'] }})" />
+                                <x-button :tooltip="__('Delete')" :aria-label="__('Delete')" icon="o-trash" class="btn-ghost btn-sm btn-square text-error" wire:click="confirmDelete({{ $passkey['id'] }})" />
                             </div>
                         @empty
                             <div class="p-8 text-center">

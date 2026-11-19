@@ -10,6 +10,7 @@
         <x-card>
             <x-input
                 wire:model.live.debounce.300ms="search"
+                :aria-label="__('Search')"
                 icon="o-magnifying-glass"
                 :placeholder="__('Search sponsors...')"
                 class="max-w-sm"
@@ -42,9 +43,9 @@
                                 <td>Rp {{ number_format((float) $sponsor->deals_sum_final_price, 0, ',', '.') }}</td>
                                 <td>
                                     <div class="flex gap-1">
-                                        <x-button icon="o-eye" :link="route('sponsors.show', $sponsor)" class="btn-ghost btn-sm btn-square" />
+                                        <x-button :tooltip="__('View')" :aria-label="__('View')" icon="o-eye" :link="route('sponsors.show', $sponsor)" class="btn-ghost btn-sm btn-square" />
                                         @if ($sponsor->deals_count === 0)
-                                            <x-button
+                                            <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
                                                 icon="o-trash"
                                                 wire:click="delete({{ $sponsor->id }})"
                                                 wire:confirm="{{ __('Delete this sponsor?') }}"
