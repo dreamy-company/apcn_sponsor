@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Rules\PhoneNumber;
 use App\Services\QuotaService;
 use App\Support\ContactInfo;
+use App\Support\DealPricing;
 use App\Support\PaymentTermMath;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -80,6 +81,12 @@ class DealForm extends Component
     public ?int $packageId = null;
 
     public string $finalPrice = '';
+
+    /**
+     * False while the final price follows the package + add-on total; true
+     * once J4U types a different price (a flat or discounted deal — BR-02).
+     */
+    public bool $finalPriceManual = false;
 
     /** @var array<int, array{item_id: int, name: string, type: string|null, quota: int|null, default_price: string|null, is_addon: bool, checked: bool, quantity: int|null, custom_price: string}> */
     public array $items = [];
@@ -146,6 +153,10 @@ class DealForm extends Component
                 ],
             ];
         })->all());
+
+        // A saved price is never recalculated on open: it only follows the
+        // items again if it still equals their total.
+        $this->finalPriceManual = PaymentTermMath::rupiah($deal->final_price) !== $this->priceBreakdown()['total'];
 
         // When editing, every step is already valid — allow free navigation.
         $this->maxVisited = self::TOTAL_STEPS;
@@ -353,18 +364,56 @@ class DealForm extends Component
             return $row;
         })->all();
 
-        if ($this->packageId) {
-            $package = Package::find($this->packageId);
-            $this->finalPrice = (string) ($package->default_price ?? $this->finalPrice);
-            $this->recalculatePercentTerms();
-        }
+        $this->syncCalculatedPrice();
     }
 
     /**
-     * Percent terms follow the final price; amount terms keep their figure.
+     * A typed final price stops it following the package and add-on prices
+     * (BR-02) — unless it matches the calculated total exactly. Percent terms
+     * follow the final price; amount terms keep their figure.
      */
     public function updatedFinalPrice(): void
     {
+        $this->finalPriceManual = PaymentTermMath::rupiah($this->finalPrice) !== $this->priceBreakdown()['total'];
+
+        $this->recalculatePercentTerms();
+    }
+
+    /**
+     * Go back to the calculated price (package + add-ons) and follow it again.
+     */
+    public function useCalculatedPrice(): void
+    {
+        $this->finalPriceManual = false;
+        $this->syncCalculatedPrice();
+        $this->resetErrorBag('finalPrice');
+    }
+
+    /**
+     * Package default price + checked add-on prices, itemised for the form.
+     *
+     * @return array{package: int, addons: list<array{name: string, quantity: int|null, price: int|null}>, total: int}
+     */
+    protected function priceBreakdown(): array
+    {
+        $packagePrice = $this->packageId ? Package::whereKey($this->packageId)->value('default_price') : null;
+
+        return DealPricing::breakdown(is_numeric($packagePrice) ? (string) $packagePrice : null, $this->items);
+    }
+
+    /**
+     * While the final price is not typed by hand, keep it at the calculated total.
+     */
+    protected function syncCalculatedPrice(): void
+    {
+        if ($this->finalPriceManual) {
+            return;
+        }
+
+        $total = $this->priceBreakdown()['total'];
+
+        // Nothing priced yet: leave it empty so "required" asks for a price.
+        $this->finalPrice = $total > 0 ? (string) $total : '';
         $this->recalculatePercentTerms();
     }
 
@@ -474,9 +523,18 @@ class DealForm extends Component
     }
 
     /**
-     * Keep an add-on line price in step with its quantity (unit rate × units).
+     * Keep an add-on line price in step with its quantity (unit rate × units),
+     * and the final price in step with the items while it is not typed by hand.
      */
     public function updatedItems(mixed $value, ?string $key = null): void
+    {
+        $this->syncAddonLinePrice($value, $key);
+
+        // A checked/unchecked item or a new add-on price moves the calculated total.
+        $this->syncCalculatedPrice();
+    }
+
+    protected function syncAddonLinePrice(mixed $value, ?string $key): void
     {
         if ($key === null || ! str_contains($key, '.')) {
             return;
@@ -660,6 +718,7 @@ class DealForm extends Component
                 : collect(),
             'itemsTaken' => $itemsTaken,
             'packagesTaken' => $packagesTaken,
+            'priceBreakdown' => $this->priceBreakdown(),
         ]);
     }
 

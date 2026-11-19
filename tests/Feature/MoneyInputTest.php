@@ -79,7 +79,8 @@ class MoneyInputTest extends TestCase
         $form = Livewire::test(DealForm::class, ['deal' => $deal]);
 
         $form->call('goToStep', 2)
-            ->assertSeeHtml("moneyInput('finalPrice', false)")
+            // Live (debounced) so typing a price flips it to manual right away.
+            ->assertSeeHtml("moneyInput('finalPrice', true)")
             ->assertSeeHtml("moneyInput('items.0.custom_price', false)");
 
         $form->call('goToStep', 3)

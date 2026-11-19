@@ -209,7 +209,77 @@
                                 @error('items') <div class="mt-1 text-error">{{ $message }}</div> @enderror
                             </div>
 
-                            <x-money-input :label="__('Final Price (IDR)')" wire:model="finalPrice" placeholder="0" required />
+                            <div data-test="final-price">
+                                <x-money-input
+                                    :label="__('Final Price (IDR)')"
+                                    wire:model.live="finalPrice"
+                                    placeholder="0"
+                                    required
+                                    :hint="$finalPriceManual
+                                        ? __('Typed by hand — it no longer follows the package and add-on prices.')
+                                        : __('Follows the package and add-on prices. Type a price to set a flat or discounted price.')"
+                                />
+
+                                {{-- How the calculated total is made up (BR-02). --}}
+                                <div class="mt-3 rounded-box bg-base-200 p-4 text-sm" data-test="price-breakdown" aria-live="polite">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="eyebrow text-base-content/50">{{ __('Price breakdown') }}</span>
+                                        <span @class(['badge badge-sm badge-soft', 'badge-info' => ! $finalPriceManual, 'badge-warning' => $finalPriceManual])>
+                                            {{ $finalPriceManual ? __('Manual') : __('Auto') }}
+                                        </span>
+                                    </div>
+
+                                    <dl class="mt-2 space-y-1">
+                                        @if ($selectedPackage)
+                                            <div class="flex justify-between gap-4">
+                                                <dt>{{ __(':package package', ['package' => $selectedPackage->name]) }}</dt>
+                                                <dd class="tabular-nums">{{ $rupiah($priceBreakdown['package']) }}</dd>
+                                            </div>
+                                        @endif
+                                        @foreach ($priceBreakdown['addons'] as $addon)
+                                            <div class="flex justify-between gap-4">
+                                                <dt class="min-w-0 truncate">+ {{ $addon['name'] }}{{ ($addon['quantity'] ?? 1) != 1 ? ' ×'.$addon['quantity'] : '' }}</dt>
+                                                <dd class="shrink-0 tabular-nums">
+                                                    @if ($addon['price'] === null)
+                                                        <span class="text-warning">{{ __('no price') }}</span>
+                                                    @else
+                                                        {{ $rupiah($addon['price']) }}
+                                                    @endif
+                                                </dd>
+                                            </div>
+                                        @endforeach
+                                        @if (! $selectedPackage && $priceBreakdown['addons'] === [])
+                                            <div class="text-base-content/50">{{ __('Pick a package or check add-ons to calculate a price.') }}</div>
+                                        @endif
+                                        <div class="flex justify-between gap-4 border-t border-base-300 pt-1 font-bold">
+                                            <dt>{{ __('Calculated total') }}</dt>
+                                            <dd class="tabular-nums">{{ $rupiah($priceBreakdown['total']) }}</dd>
+                                        </div>
+                                    </dl>
+
+                                    @php($priceGap = \App\Support\PaymentTermMath::rupiah($finalPrice) - $priceBreakdown['total'])
+                                    @if ($finalPriceManual)
+                                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                                            <span class="text-xs text-base-content/60">
+                                                @if ($priceGap < 0)
+                                                    {{ __('Final price is :amount below the calculated total.', ['amount' => $rupiah(-$priceGap)]) }}
+                                                @elseif ($priceGap > 0)
+                                                    {{ __('Final price is :amount above the calculated total.', ['amount' => $rupiah($priceGap)]) }}
+                                                @endif
+                                            </span>
+                                            <x-button
+                                                :label="__('Use calculated total')"
+                                                icon="o-arrow-path"
+                                                type="button"
+                                                wire:click="useCalculatedPrice"
+                                                spinner="useCalculatedPrice"
+                                                class="btn-ghost btn-xs"
+                                                data-test="use-calculated-price"
+                                            />
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
 
                             <div>
                                 <x-file

@@ -70,5 +70,5 @@ Domain logic follows a strict layered pattern (see `AGENTS.md`). Do not put busi
 - **Money** — stored `DECIMAL(15,2)`; displayed as `Rp 1.000.000` (dot thousands separator). Dates stored `DATE`, shown `d M Y`.
 - **`deals.package_id` and `material_deadlines.due_date` are nullable** — a deal may be custom-only; due dates are set by J4U after the checklist is generated.
 - **Finalized deals are immutable via the UI** (BR-05) — editing is only allowed while `draft`.
-- **Final price is authoritative and manually entered** (BR-02) — it is not computed from items; payment-term amounts need not sum to it (BR-03).
+- **Final price is authoritative** (BR-02) — the deal form fills it with package + checked add-on prices (`App\Support\DealPricing`) until J4U types a price (`DealForm::$finalPriceManual`); a typed or saved price is never recalculated. Payment-term amounts need not sum to it (BR-03).
 - New behavior must be covered by feature tests, and Pint + PHPStan (level 7) must stay clean before a task is done. Never invent business rules, APIs, or schema — verify against `.context/srs.md`.

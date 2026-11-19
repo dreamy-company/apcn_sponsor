@@ -118,9 +118,9 @@ Requirements are tagged **FR-<n>**. Priority: **M** (must), **S** (should), **C*
 |---|---|---|---|
 | FR-10 | M | Done | The system shall generate a unique `deal_number` automatically on creation: `J4U-<year>-NNNN`, where NNNN is the deal's auto-increment id (race-free). |
 | FR-11 | M | Done | The **initiation form** shall capture: doctor (initiator, may be created inline), sponsor company name, sponsor PIC name, PIC contact. Existing sponsors are suggested while typing; a matching name (BR-07) shows which sponsor the deal is filed under and prefills an empty PIC. |
-| FR-12 | M | Done | The form shall let J4U select a base package, whose items are pre-checked with the tier quantities; changing the package rebuilds the item list and pre-fills the final price with the package default. |
+| FR-12 | M | Done | The form shall let J4U select a base package, whose items are pre-checked with the tier quantities; changing the package rebuilds the item list and updates the calculated final price (BR-02). |
 | FR-13 | M | Done | J4U shall be able to **remove base package items** (uncheck) and **add add-on items**, each add-on with a quantity and an optional custom price. Item ids and quotas are validated against the database, never trusted from the client. |
-| FR-14 | M | Done | J4U shall input a **custom final price** manually (IDR) — deals may be flat-priced or discounted. |
+| FR-14 | M | Done | The final price (IDR) is filled with the **calculated total** — package default price + the price of every checked add-on — and follows package/add-on changes, with a price breakdown shown under it. J4U may type a **custom final price** instead (flat-priced or discounted deals); from then on it is kept as typed, and "Use calculated total" makes it follow the items again. |
 | FR-15 | M | Done | The **payment terms configurator** shall allow an arbitrary number of terms (description, due date, amount), added/removed dynamically. On edit, terms are **synced by id**: existing terms keep their paid status and transfer proof; removed terms are deleted together with their proof file and logged. |
 | FR-16 | M | Done | Deal creation/update shall be atomic (`CreateDealAction` / `UpdateDealAction` in `DB::transaction`). |
 | FR-17 | M | Done | Deals shall have status `draft` or `finalized` (enum `App\Enums\DealStatus`); only a finalized deal is considered confirmed. |
@@ -207,7 +207,7 @@ settings (id, key UNIQUE, value?)   -- public_access_code, report_public_token
 ## 5. Business Rules
 
 1. **BR-01 — Access:** Only J4U administrators log in and write. Doctors and report viewers are read-only through the public, access-code-gated pages.
-2. **BR-02 — Customization:** A deal's item set may diverge from its base package (removals + add-ons). The agreed `final_price` is authoritative and manually input; it is not auto-computed.
+2. **BR-02 — Customization:** A deal's item set may diverge from its base package (removals + add-ons). The agreed `final_price` is authoritative and is the stored value. In the deal form it defaults to the calculated total (package default price + checked add-on prices) until J4U types a different price; a typed price is never overwritten by item changes. Opening a saved deal never recalculates its price — it only follows the items again while it still equals their total. *(v2.2: previously the final price was always entered manually.)*
 3. **BR-03 — Payment terms:** The sum of all term amounts need not equal the final price.
 4. **BR-04 — Material checklist:** Generated once per item at finalization; never auto-removed; re-finalizing creates no duplicates.
 5. **BR-05 — Finalization:** Only a finalized deal triggers material generation and consumes quota. Editing is allowed while `draft`; a finalized deal is immutable — enforced in the UI, in `DealForm::mount` (403) and in `UpdateDealAction` (row-locked status check). Payment, proof, material and asset actions remain available.

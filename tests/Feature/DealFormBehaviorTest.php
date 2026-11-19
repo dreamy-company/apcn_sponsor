@@ -116,7 +116,8 @@ class DealFormBehaviorTest extends TestCase
             ->assertSet("items.$baseIndex.quantity", 2)
             ->assertSet("items.$addonIndex.checked", true)
             ->assertSet("items.$addonIndex.custom_price", '999')
-            ->assertSet('finalPrice', '5000.00');
+            // Not typed by hand yet: package price + the checked add-on (BR-02).
+            ->assertSet('finalPrice', '5999');
     }
 
     // ---- Step 2 gate: selection and quota ------------------------------------
