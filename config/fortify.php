@@ -164,7 +164,8 @@ return [
         // No self-registration: the app is admin-only. Admins are created
         // under /users; doctors are non-login records under /doctors.
         Features::resetPasswords(),
-        Features::emailVerification(),
+        // No email verification: admin accounts are created pre-verified by
+        // another admin (/users), and User does not implement MustVerifyEmail.
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,

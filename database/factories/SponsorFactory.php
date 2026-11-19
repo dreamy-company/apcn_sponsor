@@ -18,7 +18,7 @@ class SponsorFactory extends Factory
     public function definition(): array
     {
         return [
-            'company_name' => fake()->company(),
+            'company_name' => fake()->unique()->company(),
             'pic_name' => fake()->name(),
             'pic_contact' => fake()->phoneNumber(),
         ];

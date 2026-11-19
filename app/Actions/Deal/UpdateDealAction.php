@@ -36,7 +36,7 @@ class UpdateDealAction
             // Resolve the sponsor by company name (it may have changed). A company
             // is a single sponsor, so repoint the deal rather than renaming a shared
             // sponsor. PIC is refreshed to the latest details.
-            $sponsor = Sponsor::firstOrNew(['company_name' => $data->companyName]);
+            $sponsor = Sponsor::forCompanyName($data->companyName);
             $sponsor->fill([
                 'pic_name' => $data->picName,
                 'pic_contact' => $data->picContact,

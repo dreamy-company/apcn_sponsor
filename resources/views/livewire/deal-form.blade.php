@@ -91,7 +91,23 @@
                                     wire:click="openDoctorModal"
                                 />
                             </div>
-                            <x-input :label="__('Company Name')" wire:model="companyName" placeholder="PT Contoh Sejahtera" />
+                            <div>
+                                <x-input
+                                    :label="__('Company Name')"
+                                    wire:model.blur="companyName"
+                                    list="sponsor-options"
+                                    autocomplete="off"
+                                    placeholder="PT Contoh Sejahtera"
+                                    :hint="$matchedSponsor !== null
+                                        ? __('Existing sponsor: :name — this deal will be filed under it.', ['name' => $matchedSponsor])
+                                        : __('Pick an existing sponsor from the suggestions, or type a new company.')"
+                                />
+                                <datalist id="sponsor-options">
+                                    @foreach ($sponsorNames as $sponsorName)
+                                        <option value="{{ $sponsorName }}"></option>
+                                    @endforeach
+                                </datalist>
+                            </div>
                             <x-input :label="__('PIC Name')" wire:model="picName" :placeholder="__('Budi Santoso')" />
                             <x-input :label="__('PIC Contact')" wire:model="picContact" placeholder="+62 812 3456 7890" />
                         </div>

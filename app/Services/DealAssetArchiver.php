@@ -20,7 +20,13 @@ class DealAssetArchiver
             return null;
         }
 
-        $zipPath = tempnam(sys_get_temp_dir(), 'deal-assets-').'.zip';
+        // Use the temp file itself (the caller deletes it after sending);
+        // appending ".zip" used to leave the original empty temp file behind.
+        $zipPath = tempnam(sys_get_temp_dir(), 'deal-assets-');
+
+        if ($zipPath === false) {
+            throw new \RuntimeException('Could not create a temporary file for the asset archive.');
+        }
 
         $zip = new ZipArchive;
         $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);

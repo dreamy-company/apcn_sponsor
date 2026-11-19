@@ -34,7 +34,7 @@ Route::get('/report/{token}', SponsorshipReport::class)->name('public.report');
 Route::get('/report/{token}/sponsor/{sponsor}', SponsorReport::class)->name('public.report.sponsor');
 
 // The whole authenticated app is admin-only (j4u). Doctors never log in.
-Route::middleware(['auth', 'verified', 'role:j4u'])->group(function () {
+Route::middleware(['auth', 'role:j4u'])->group(function () {
     Route::get('dashboard', Dashboard::class)->name('dashboard');
 
     Route::get('/deals', DealList::class)->name('deals.index');

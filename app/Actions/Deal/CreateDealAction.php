@@ -22,7 +22,7 @@ class CreateDealAction
             // A sponsor is the company entity: reuse an existing one by name so a
             // company's deals aggregate under a single sponsor. PIC is refreshed
             // to the latest details entered.
-            $sponsor = Sponsor::firstOrNew(['company_name' => $data->companyName]);
+            $sponsor = Sponsor::forCompanyName($data->companyName);
             $sponsor->fill([
                 'pic_name' => $data->picName,
                 'pic_contact' => $data->picContact,

@@ -15,6 +15,7 @@ use App\Models\Deal;
 use App\Models\DealAsset;
 use App\Models\Item;
 use App\Models\Package;
+use App\Models\Sponsor;
 use App\Models\User;
 use App\Services\QuotaService;
 use Illuminate\Support\Arr;
@@ -46,6 +47,9 @@ class DealForm extends Component
     public string $picName = '';
 
     public string $picContact = '';
+
+    /** Display name of the existing sponsor the typed company name matches. */
+    public ?string $matchedSponsor = null;
 
     public bool $showDoctorModal = false;
 
@@ -80,6 +84,7 @@ class DealForm extends Component
 
             $this->doctorId = $deal->doctor_id;
             $this->companyName = $deal->sponsor->company_name;
+            $this->matchedSponsor = $deal->sponsor->company_name;
             $this->picName = $deal->sponsor->pic_name;
             $this->picContact = $deal->sponsor->pic_contact;
             $this->packageId = $deal->package_id;
@@ -227,8 +232,15 @@ class DealForm extends Component
 
         $takenByItem = $quota->itemTakenUnitsByItem($this->deal?->id);
 
+        // Quotas come from the database, never from the client-held rows.
+        $quotas = Item::query()
+            ->whereIn('id', collect($this->items)->where('checked', true)->pluck('item_id')->map(fn (mixed $id): int => (int) $id))
+            ->pluck('quota', 'id');
+
         foreach ($this->items as $row) {
-            if (! $row['checked'] || ($row['quota'] ?? null) === null) {
+            $row['quota'] = $quotas[(int) $row['item_id']] ?? null;
+
+            if (! $row['checked'] || $row['quota'] === null) {
                 continue;
             }
 
@@ -283,6 +295,26 @@ class DealForm extends Component
         }
 
         return max(0, (int) $row['quantity']);
+    }
+
+    /**
+     * When the typed company matches an existing sponsor (normalized name),
+     * show which one it will be filed under and prefill an empty PIC.
+     */
+    public function updatedCompanyName(): void
+    {
+        $name = trim($this->companyName);
+
+        $sponsor = $name === ''
+            ? null
+            : Sponsor::where('normalized_name', Sponsor::normalizeName($name))->first();
+
+        $this->matchedSponsor = $sponsor?->company_name;
+
+        if ($sponsor !== null) {
+            $this->picName = $this->picName !== '' ? $this->picName : $sponsor->pic_name;
+            $this->picContact = $this->picContact !== '' ? $this->picContact : $sponsor->pic_contact;
+        }
     }
 
     public function updatedPackageId(): void
@@ -439,6 +471,9 @@ class DealForm extends Component
         return view('livewire.deal-form', [
             'packages' => $packages,
             'doctors' => User::where('role', UserRole::Doctor->value)->orderBy('name')->get(),
+            'sponsorNames' => $this->currentStep === 1
+                ? Sponsor::orderBy('company_name')->pluck('company_name')
+                : collect(),
             'itemsTaken' => $itemsTaken,
             'packagesTaken' => $packagesTaken,
         ]);
@@ -513,7 +548,7 @@ class DealForm extends Component
 
         return match ($step) {
             1 => Arr::only($rules, ['doctorId', 'companyName', 'picName', 'picContact']),
-            2 => Arr::only($rules, ['packageId', 'finalPrice', 'items.*.checked', 'items.*.custom_price']),
+            2 => Arr::only($rules, ['packageId', 'finalPrice', 'items.*.item_id', 'items.*.checked', 'items.*.custom_price']),
             3 => Arr::only($rules, ['paymentTerms.*.description', 'paymentTerms.*.due_date', 'paymentTerms.*.amount']),
             default => [],
         };
@@ -531,6 +566,7 @@ class DealForm extends Component
             'picContact' => ['required', 'string', 'max:255'],
             'packageId' => ['nullable', 'integer', Rule::exists('packages', 'id')],
             'finalPrice' => ['required', 'numeric', 'min:0'],
+            'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')],
             'items.*.checked' => ['boolean'],
             'items.*.quantity' => ['nullable', 'integer', 'min:0'],
             'items.*.custom_price' => ['nullable', 'numeric', 'min:0'],

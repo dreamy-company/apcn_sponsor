@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
  * @property string $company_name
+ * @property string $normalized_name Matching key, kept in sync with company_name on save (unique).
  * @property string $pic_name
  * @property string $pic_contact
  * @property Carbon|null $created_at
@@ -22,6 +24,38 @@ class Sponsor extends Model
 {
     /** @use HasFactory<SponsorFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::saving(function (Sponsor $sponsor): void {
+            $sponsor->normalized_name = self::normalizeName($sponsor->company_name);
+        });
+    }
+
+    /**
+     * Matching key for a company name: case, punctuation and extra spaces are
+     * ignored, so "PT. Kalbe  Farma" and "pt kalbe farma" are the same sponsor.
+     */
+    public static function normalizeName(string $companyName): string
+    {
+        return (string) Str::of($companyName)
+            ->lower()
+            ->replaceMatches('/[^\pL\pN]+/u', ' ')
+            ->squish();
+    }
+
+    /**
+     * The sponsor for a company name (normalized match), or a new unsaved one
+     * that will keep the name as typed. An existing sponsor keeps its
+     * original display name.
+     */
+    public static function forCompanyName(string $companyName): self
+    {
+        return self::query()->firstOrNew(
+            ['normalized_name' => self::normalizeName($companyName)],
+            ['company_name' => trim($companyName)],
+        );
+    }
 
     /** @return HasMany<Deal, $this> */
     public function deals(): HasMany
