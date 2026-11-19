@@ -80,12 +80,12 @@ class DoctorManagementTest extends TestCase
 
         Livewire::test(DoctorForm::class, ['doctor' => $doctor])
             ->set('name', 'New Name')
-            ->set('phone', '222')
+            ->set('phone', '0812-0000-2222')
             ->call('save');
 
         $doctor->refresh();
         $this->assertSame('New Name', $doctor->name);
-        $this->assertSame('222', $doctor->phone);
+        $this->assertSame('+6281200002222', $doctor->phone, 'Stored normalized.');
     }
 
     public function test_doctor_with_deals_cannot_be_deleted(): void

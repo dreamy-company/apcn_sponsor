@@ -93,13 +93,23 @@ function caretFor(text, significantRight) {
     return seen === significantRight ? 0 : text.length;
 }
 
+/** Pause after the last keystroke before a live input syncs to the server. */
+export const LIVE_DEBOUNCE_MS = 350;
+
 /**
  * Alpine component: x-data="moneyInput('finalPrice', false)".
- * Binds to the Livewire property via $wire (deferred unless `live`).
+ * Binds to the Livewire property via $wire (deferred unless `live`; a live
+ * input syncs once typing pauses, not on every keystroke).
  */
 export function moneyInput(model, live = false) {
+    let timer = null;
+
     return {
         display: '',
+
+        destroy() {
+            clearTimeout(timer);
+        },
 
         init() {
             this.display = formatCanonical(this.$wire.$get(model));
@@ -123,8 +133,16 @@ export function moneyInput(model, live = false) {
             const caret = caretFor(display, keepRight);
             input.setSelectionRange(caret, caret);
 
-            if (!sameAmount(canonical, this.$wire.$get(model))) {
-                this.$wire.$set(model, canonical, live);
+            if (sameAmount(canonical, this.$wire.$get(model))) {
+                return;
+            }
+
+            // Always update the client-side value (included in the next request).
+            this.$wire.$set(model, canonical, false);
+
+            if (live) {
+                clearTimeout(timer);
+                timer = setTimeout(() => this.$wire.$commit(), LIVE_DEBOUNCE_MS);
             }
         },
     };

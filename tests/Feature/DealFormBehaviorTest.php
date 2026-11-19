@@ -219,7 +219,7 @@ class DealFormBehaviorTest extends TestCase
             ->set('doctorId', User::factory()->doctor()->create()->id)
             ->set('companyName', 'PT Karakter')
             ->set('picName', 'A')
-            ->set('picContact', '1')
+            ->set('picContact', '081234567890')
             ->call('nextStep')
             ->assertSet('currentStep', 2);
     }

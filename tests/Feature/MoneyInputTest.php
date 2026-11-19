@@ -84,7 +84,8 @@ class MoneyInputTest extends TestCase
 
         $form->call('goToStep', 3)
             ->call('addPaymentTerm')
-            ->assertSeeHtml("moneyInput('paymentTerms.0.amount', false)");
+            // Live (debounced in money-input.js) so the term summary follows typing.
+            ->assertSeeHtml("moneyInput('paymentTerms.0.amount', true)");
     }
 
     public function test_validation_errors_still_show_on_the_money_field(): void

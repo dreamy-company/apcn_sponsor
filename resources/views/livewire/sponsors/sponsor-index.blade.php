@@ -37,7 +37,7 @@
                                 <td><x-tier-badge :package="$sponsor->topPackage()" /></td>
                                 <td>
                                     <div>{{ $sponsor->pic_name }}</div>
-                                    <div class="text-xs text-base-content/50">{{ $sponsor->pic_contact }}</div>
+                                    <div class="text-xs text-base-content/50">{{ \App\Support\ContactInfo::display($sponsor->pic_contact) }}</div>
                                 </td>
                                 <td>{{ $sponsor->deals_count }}</td>
                                 <td>Rp {{ number_format((float) $sponsor->deals_sum_final_price, 0, ',', '.') }}</td>

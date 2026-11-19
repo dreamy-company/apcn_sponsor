@@ -46,7 +46,7 @@
                         @forelse ($doctors as $doctor)
                             <tr wire:key="{{ $doctor->id }}">
                                 <td class="font-semibold">{{ $doctor->name }}</td>
-                                <td>{{ $doctor->phone ?? '—' }}</td>
+                                <td>{{ \App\Support\ContactInfo::display($doctor->phone) ?: '—' }}</td>
                                 <td>{{ $doctor->deals_count }}</td>
                                 <td>
                                     <x-copy-field :value="$doctor->publicUrl()" :copy-label="__('Copy link')" button-only />

@@ -6,6 +6,8 @@ use App\Actions\Doctor\CreateDoctorAction;
 use App\Actions\Doctor\UpdateDoctorAction;
 use App\DTOs\Doctor\DoctorData;
 use App\Models\User;
+use App\Rules\PhoneNumber;
+use App\Support\ContactInfo;
 use Illuminate\View\View;
 use Livewire\Component;
 use Mary\Traits\Toast;
@@ -42,7 +44,7 @@ class DoctorForm extends Component
 
         $data = new DoctorData(
             name: $validated['name'],
-            phone: $validated['phone'] !== '' ? $validated['phone'] : null,
+            phone: $validated['phone'] !== '' ? ContactInfo::normalizePhone($validated['phone']) : null,
         );
 
         $this->doctor
@@ -61,13 +63,13 @@ class DoctorForm extends Component
     }
 
     /**
-     * @return array<string, list<string>>
+     * @return array<string, list<string|PhoneNumber>>
      */
     protected function rules(): array
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'string', 'max:50', new PhoneNumber],
         ];
     }
 }

@@ -8,7 +8,7 @@
                     <x-tier-badge :package="$topPackage" size="lg" />
                 </div>
                 <p class="mt-1 text-base-content/60">
-                    {{ __('PIC') }}: <span class="font-semibold">{{ $sponsor->pic_name }}</span> · {{ $sponsor->pic_contact }}
+                    {{ __('PIC') }}: <span class="font-semibold">{{ $sponsor->pic_name }}</span> · {{ \App\Support\ContactInfo::display($sponsor->pic_contact) }}
                 </p>
             </div>
             <x-button :label="__('Back to sponsors')" icon="o-arrow-left" :link="route('sponsors.index')" class="btn-ghost" />

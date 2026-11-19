@@ -18,7 +18,10 @@ use App\Models\Package;
 use App\Models\PaymentTerm;
 use App\Models\Sponsor;
 use App\Models\User;
+use App\Rules\PhoneNumber;
 use App\Services\QuotaService;
+use App\Support\ContactInfo;
+use App\Support\PaymentTermMath;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -46,7 +49,7 @@ class DealForm extends Component
     private const STEP_FIELDS = [
         1 => ['doctorId', 'companyName', 'picName', 'picContact'],
         2 => ['packageId', 'finalPrice', 'items', 'items.*.item_id', 'items.*.checked', 'items.*.quantity', 'items.*.custom_price', 'assets', 'assets.*'],
-        3 => ['paymentTerms.*.id', 'paymentTerms.*.description', 'paymentTerms.*.due_date', 'paymentTerms.*.amount'],
+        3 => ['paymentTerms.*.id', 'paymentTerms.*.description', 'paymentTerms.*.due_date', 'paymentTerms.*.mode', 'paymentTerms.*.percent', 'paymentTerms.*.amount'],
     ];
 
     public ?Deal $deal = null;
@@ -81,7 +84,13 @@ class DealForm extends Component
     /** @var array<int, array{item_id: int, name: string, type: string|null, quota: int|null, default_price: string|null, is_addon: bool, checked: bool, quantity: int|null, custom_price: string}> */
     public array $items = [];
 
-    /** @var array<int, array{id: int|null, description: string, due_date: string, amount: string}> */
+    /**
+     * Each term is entered either as an amount (mode "amount") or as a share of
+     * the final price (mode "percent"). Only the amount is stored; a percent
+     * term's amount is derived here and follows final-price changes.
+     *
+     * @var array<int, array{id: int|null, description: string, due_date: string, mode: string, percent: string, amount: string}>
+     */
     public array $paymentTerms = [];
 
     /** @var array<int, TemporaryUploadedFile> */
@@ -120,6 +129,8 @@ class DealForm extends Component
                 'id' => $term->id,
                 'description' => $term->description,
                 'due_date' => $term->due_date->format('Y-m-d'),
+                'mode' => 'amount',
+                'percent' => PaymentTermMath::formatPercent(PaymentTermMath::percentOf($term->amount, $deal->final_price)),
                 'amount' => $term->amount,
             ])
             ->all();
@@ -164,12 +175,12 @@ class DealForm extends Component
     {
         $validated = $this->validate([
             'newDoctorName' => ['required', 'string', 'max:255'],
-            'newDoctorPhone' => ['nullable', 'string', 'max:50'],
+            'newDoctorPhone' => ['nullable', 'string', 'max:50', new PhoneNumber],
         ]);
 
         $doctor = app(CreateDoctorAction::class)->execute(new DoctorData(
             name: $validated['newDoctorName'],
-            phone: filled($validated['newDoctorPhone']) ? $validated['newDoctorPhone'] : null,
+            phone: filled($validated['newDoctorPhone']) ? ContactInfo::normalizePhone($validated['newDoctorPhone']) : null,
         ));
 
         $this->doctorId = $doctor->id;
@@ -345,7 +356,121 @@ class DealForm extends Component
         if ($this->packageId) {
             $package = Package::find($this->packageId);
             $this->finalPrice = (string) ($package->default_price ?? $this->finalPrice);
+            $this->recalculatePercentTerms();
         }
+    }
+
+    /**
+     * Percent terms follow the final price; amount terms keep their figure.
+     */
+    public function updatedFinalPrice(): void
+    {
+        $this->recalculatePercentTerms();
+    }
+
+    /**
+     * Keep a term's amount and percentage consistent with its input mode.
+     */
+    public function updatedPaymentTerms(mixed $value, ?string $key = null): void
+    {
+        // The whole list or a whole row was replaced: bring every row to full shape.
+        if ($key === null || ! str_contains($key, '.')) {
+            $this->paymentTerms = array_values(array_map($this->normalizeTerm(...), $this->paymentTerms));
+            $this->recalculatePercentTerms();
+
+            return;
+        }
+
+        if (substr_count($key, '.') !== 1) {
+            return;
+        }
+
+        [$index, $field] = explode('.', $key, 2);
+        $index = (int) $index;
+
+        if (! isset($this->paymentTerms[$index])) {
+            return;
+        }
+
+        if ($field === 'percent') {
+            // "33,33" (Indonesian decimal comma) means 33.33.
+            $this->paymentTerms[$index]['percent'] = str_replace(',', '.', trim((string) $this->paymentTerms[$index]['percent']));
+        }
+
+        $term = $this->paymentTerms[$index];
+        $isPercent = $term['mode'] === 'percent';
+
+        if ($field === 'percent' && $isPercent) {
+            $this->paymentTerms[$index]['amount'] = $this->percentAmount((string) $term['percent']);
+        } elseif ($field === 'amount' || $field === 'mode') {
+            // Switching mode keeps the money: the percentage is read from the current amount.
+            $this->paymentTerms[$index]['percent'] = $this->percentLabel($term['amount']);
+        }
+    }
+
+    /**
+     * Set a term to whatever is still unallocated of the final price.
+     */
+    public function fillRemaining(int $index): void
+    {
+        if (! isset($this->paymentTerms[$index])) {
+            return;
+        }
+
+        $others = collect($this->paymentTerms)->except([$index]);
+        $remaining = PaymentTermMath::summary($this->finalPrice, $others)['remaining'];
+
+        $this->setTermAmount($index, max(0, $remaining));
+    }
+
+    /**
+     * Divide the final price evenly over the current terms (exact to the rupiah).
+     */
+    public function splitEvenly(): void
+    {
+        if ($this->paymentTerms === []) {
+            $this->paymentTerms = [$this->emptyTerm()];
+        }
+
+        foreach (PaymentTermMath::splitEvenly($this->finalPrice, count($this->paymentTerms)) as $index => $amount) {
+            $this->setTermAmount($index, $amount);
+        }
+    }
+
+    protected function setTermAmount(int $index, int $amount): void
+    {
+        $term = $this->paymentTerms[$index];
+        $term['mode'] = 'amount';
+        $term['amount'] = (string) $amount;
+        $term['percent'] = $this->percentLabel($amount);
+        $this->paymentTerms[$index] = $term;
+
+        $this->resetErrorBag(["paymentTerms.{$index}.amount", "paymentTerms.{$index}.percent"]);
+    }
+
+    protected function recalculatePercentTerms(): void
+    {
+        foreach ($this->paymentTerms as $index => $term) {
+            if ($term['mode'] === 'percent') {
+                $term['amount'] = $this->percentAmount($term['percent']);
+            } else {
+                $term['percent'] = $this->percentLabel($term['amount']);
+            }
+
+            $this->paymentTerms[$index] = $term;
+        }
+    }
+
+    /** Amount for a typed percentage; empty while the percentage is not a number yet. */
+    protected function percentAmount(string $percent): string
+    {
+        return is_numeric($percent) ? (string) PaymentTermMath::amountFromPercent($this->finalPrice, $percent) : '';
+    }
+
+    /** An amount's share of the final price ("30", "33.33"; empty without a final price). */
+    protected function percentLabel(string|int|null $amount): string
+    {
+        return PaymentTermMath::formatPercent(PaymentTermMath::percentOf($amount, $this->finalPrice));
     }
 
     /**
@@ -429,11 +554,18 @@ class DealForm extends Component
             doctorId: (int) $validated['doctorId'],
             companyName: $validated['companyName'],
             picName: $validated['picName'],
-            picContact: $validated['picContact'],
+            // Validated as a phone or an email, so it always normalizes.
+            picContact: ContactInfo::normalizeContact($validated['picContact']) ?? $validated['picContact'],
             packageId: $validated['packageId'],
             finalPrice: $validated['finalPrice'],
             items: $items,
-            paymentTerms: array_values($this->paymentTerms),
+            // Mode and percentage are input aids; only the amount is stored.
+            paymentTerms: array_map(fn (array $term): array => [
+                'id' => $term['id'],
+                'description' => $term['description'],
+                'due_date' => $term['due_date'],
+                'amount' => $term['amount'],
+            ], array_values($this->paymentTerms)),
         );
 
         try {
@@ -582,17 +714,38 @@ class DealForm extends Component
     }
 
     /**
-     * @return array{id: int|null, description: string, due_date: string, amount: string}
+     * A term row as sent by the browser or a test, completed with defaults.
+     *
+     * @param  array<string, mixed>  $term
+     * @return array{id: int|null, description: string, due_date: string, mode: string, percent: string, amount: string}
+     */
+    protected function normalizeTerm(array $term): array
+    {
+        $empty = $this->emptyTerm();
+        $id = $term['id'] ?? null;
+
+        return [
+            'id' => is_numeric($id) ? (int) $id : null,
+            'description' => is_string($term['description'] ?? null) ? $term['description'] : $empty['description'],
+            'due_date' => is_string($term['due_date'] ?? null) ? $term['due_date'] : $empty['due_date'],
+            'mode' => ($term['mode'] ?? null) === 'percent' ? 'percent' : 'amount',
+            'percent' => is_scalar($term['percent'] ?? null) ? (string) $term['percent'] : $empty['percent'],
+            'amount' => is_scalar($term['amount'] ?? null) ? (string) $term['amount'] : $empty['amount'],
+        ];
+    }
+
+    /**
+     * @return array{id: int|null, description: string, due_date: string, mode: string, percent: string, amount: string}
      */
     protected function emptyTerm(): array
     {
-        return ['id' => null, 'description' => '', 'due_date' => '', 'amount' => ''];
+        return ['id' => null, 'description' => '', 'due_date' => '', 'mode' => 'amount', 'percent' => '', 'amount' => ''];
     }
 
     /**
      * The subset of rules validated when advancing from a given step.
      *
-     * @return array<string, list<string|Exists>>
+     * @return array<string, list<string|Exists|PhoneNumber>>
      */
     protected function rulesForStep(int $step): array
     {
@@ -600,7 +753,7 @@ class DealForm extends Component
     }
 
     /**
-     * @return array<string, list<string|Exists>>
+     * @return array<string, list<string|Exists|PhoneNumber>>
      */
     protected function rules(): array
     {
@@ -608,7 +761,7 @@ class DealForm extends Component
             'doctorId' => ['required', 'integer', Rule::exists('users', 'id')->where('role', UserRole::Doctor->value)],
             'companyName' => ['required', 'string', 'max:255'],
             'picName' => ['required', 'string', 'max:255'],
-            'picContact' => ['required', 'string', 'max:255'],
+            'picContact' => ['required', 'string', 'max:255', PhoneNumber::orEmail()],
             'packageId' => ['nullable', 'integer', Rule::exists('packages', 'id')],
             'finalPrice' => ['required', 'numeric', 'min:0'],
             'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')],
@@ -620,6 +773,9 @@ class DealForm extends Component
             'paymentTerms.*.id' => ['nullable', 'integer'],
             'paymentTerms.*.description' => ['required', 'string', 'max:255'],
             'paymentTerms.*.due_date' => ['required', 'date'],
+            'paymentTerms.*.mode' => ['nullable', Rule::in(['amount', 'percent'])],
+            // Only a typed percentage is validated; an amount term's derived share may exceed 100 (BR-03).
+            'paymentTerms.*.percent' => ['exclude_unless:paymentTerms.*.mode,percent', 'required', 'numeric', 'min:0', 'max:100'],
             'paymentTerms.*.amount' => ['required', 'numeric', 'min:0'],
         ];
     }

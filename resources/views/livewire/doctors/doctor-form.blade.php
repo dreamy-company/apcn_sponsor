@@ -12,7 +12,7 @@
             <x-form wire:submit="save" novalidate>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-input :label="__('Name')" wire:model="name" :placeholder="__('Dr. Budi Santoso')" required />
-                    <x-input :label="__('Contact')" :hint="__('phone / WhatsApp (optional)')" wire:model="phone" placeholder="+62 812 3456 7890" />
+                    <x-phone-input :label="__('Phone / WhatsApp')" :hint="__('Optional. Digits only, e.g. 081234567890.')" wire:model="phone" />
                 </div>
 
                 @if ($doctor && $doctor->publicUrl())

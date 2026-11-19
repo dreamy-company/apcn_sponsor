@@ -36,7 +36,7 @@
         <div>
             <span class="eyebrow text-base-content/50">{{ __('PIC') }}</span>
             <div class="mt-1 text-sm font-semibold">{{ $deal->sponsor->pic_name }}</div>
-            <div class="text-xs text-base-content/50">{{ $deal->sponsor->pic_contact }}</div>
+            <div class="text-xs text-base-content/50">{{ \App\Support\ContactInfo::display($deal->sponsor->pic_contact) }}</div>
         </div>
         <div>
             <span class="eyebrow text-base-content/50">{{ __('Level') }}</span>

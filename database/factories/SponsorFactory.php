@@ -20,7 +20,7 @@ class SponsorFactory extends Factory
         return [
             'company_name' => fake()->unique()->company(),
             'pic_name' => fake()->name(),
-            'pic_contact' => fake()->phoneNumber(),
+            'pic_contact' => '+628'.fake()->numerify('##########'),
         ];
     }
 }

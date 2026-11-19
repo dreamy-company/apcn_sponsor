@@ -54,7 +54,7 @@ class UserFactory extends Factory
             'role' => UserRole::Doctor,
             'email' => null,
             'password' => null,
-            'phone' => fake()->phoneNumber(),
+            'phone' => '+628'.fake()->numerify('##########'),
             'public_token' => Str::random(40),
         ]);
     }

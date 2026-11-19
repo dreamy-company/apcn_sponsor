@@ -9,7 +9,9 @@
         $checkedItems = collect($items)->where('checked', true);
         $selectedDoctor = $doctors->firstWhere('id', $doctorId);
         $selectedPackage = $packages->firstWhere('id', $packageId);
-        $termsTotal = collect($paymentTerms)->sum(fn ($t) => (float) ($t['amount'] ?: 0));
+        $termSummary = \App\Support\PaymentTermMath::summary($finalPrice, $paymentTerms);
+        $termsTotal = $termSummary['total'];
+        $rupiah = fn (int|float $amount): string => 'Rp '.number_format($amount, 0, ',', '.');
     @endphp
 
     <div class="space-y-6">
@@ -111,7 +113,14 @@
                                 </datalist>
                             </div>
                             <x-input :label="__('PIC Name')" wire:model="picName" :placeholder="__('Budi Santoso')" required />
-                            <x-input :label="__('PIC Contact')" wire:model="picContact" placeholder="+62 812 3456 7890" required />
+                            <x-input
+                                :label="__('PIC Contact')"
+                                wire:model="picContact"
+                                placeholder="081234567890"
+                                autocomplete="off"
+                                :hint="__('Phone / WhatsApp number (digits only, e.g. 081234567890) — or an email address if the PIC prefers email.')"
+                                required
+                            />
                         </div>
                     </div>
 
@@ -217,22 +226,170 @@
 
                     {{-- STEP 3 · Payment Terms --}}
                     <div @class(['hidden' => $currentStep !== 3])>
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h2 class="text-lg font-extrabold">{{ __('Payment Terms') }}</h2>
-                                <p class="mt-1 text-sm text-base-content/60">{{ __('Break the deal into payment milestones.') }}</p>
+                                <p class="mt-1 text-sm text-base-content/60">{{ __('Break the deal into payment milestones — enter each as an amount or as a % of the final price.') }}</p>
                             </div>
-                            <x-button :label="__('Add Term')" icon="o-plus" type="button" wire:click="addPaymentTerm" class="btn-ghost btn-sm" />
+                            <div class="flex gap-1">
+                                <x-button
+                                    :label="__('Split evenly')"
+                                    icon="o-scale"
+                                    type="button"
+                                    wire:click="splitEvenly"
+                                    spinner="splitEvenly"
+                                    class="btn-ghost btn-sm"
+                                    :disabled="$termSummary['final'] <= 0"
+                                    :title="__('Divide the final price evenly over the terms below')"
+                                    data-test="split-evenly"
+                                />
+                                <x-button :label="__('Add Term')" icon="o-plus" type="button" wire:click="addPaymentTerm" class="btn-ghost btn-sm" />
+                            </div>
                         </div>
 
-                        <div class="mt-4 space-y-3">
-                            @foreach ($paymentTerms as $index => $term)
-                                <div wire:key="term-{{ $term['id'] ?? 'new-'.$index }}" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end">
-                                    <x-input :label="__('Description')" wire:model="paymentTerms.{{ $index }}.description" :placeholder="__('Termin 1 (DP 50%)')" required />
-                                    <x-input :label="__('Due Date')" wire:model="paymentTerms.{{ $index }}.due_date" type="date" required />
-                                    <x-money-input :label="__('Amount (IDR)')" wire:model="paymentTerms.{{ $index }}.amount" placeholder="0" required />
-                                    <x-button icon="o-trash" type="button" wire:click="removePaymentTerm({{ $index }})" class="btn-ghost btn-circle text-error" :aria-label="__('Remove term')" />
+                        {{-- Running total against the final price (BR-03: they may differ). --}}
+                        <div class="mt-4 rounded-box bg-base-200 p-4" data-test="term-summary" aria-live="polite">
+                            <div class="grid gap-3 sm:grid-cols-3">
+                                <div>
+                                    <div class="eyebrow text-base-content/50">{{ __('Final Price') }}</div>
+                                    <div class="mt-0.5 font-extrabold tabular-nums">{{ $rupiah($termSummary['final']) }}</div>
                                 </div>
+                                <div>
+                                    <div class="eyebrow text-base-content/50">{{ __('Terms total') }}</div>
+                                    <div class="mt-0.5 font-extrabold tabular-nums">
+                                        {{ $rupiah($termSummary['total']) }}
+                                        @if ($termSummary['percent'] !== null)
+                                            <span class="text-sm font-semibold text-base-content/60">({{ \App\Support\PaymentTermMath::formatPercent($termSummary['percent']) }}%)</span>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="eyebrow text-base-content/50">{{ $termSummary['remaining'] < 0 ? __('Over by') : __('Remaining') }}</div>
+                                    <div @class([
+                                        'mt-0.5 font-extrabold tabular-nums',
+                                        'text-success' => $termSummary['remaining'] === 0 && $termSummary['final'] > 0,
+                                        'text-warning' => $termSummary['remaining'] > 0,
+                                        'text-error' => $termSummary['remaining'] < 0,
+                                    ])>{{ $rupiah(abs($termSummary['remaining'])) }}</div>
+                                </div>
+                            </div>
+
+                            @if ($termSummary['final'] > 0)
+                                <progress
+                                    @class([
+                                        'progress mt-3 h-2 w-full',
+                                        'progress-success' => $termSummary['remaining'] === 0,
+                                        'progress-warning' => $termSummary['remaining'] > 0,
+                                        'progress-error' => $termSummary['remaining'] < 0,
+                                    ])
+                                    value="{{ min($termSummary['total'], $termSummary['final']) }}"
+                                    max="{{ $termSummary['final'] }}"
+                                    aria-label="{{ __('Share of the final price covered by the terms') }}"
+                                ></progress>
+                                <p class="mt-2 text-xs text-base-content/60">
+                                    @if ($termSummary['remaining'] === 0)
+                                        {{ __('The terms add up to the final price.') }}
+                                    @elseif ($termSummary['remaining'] > 0)
+                                        {{ __(':amount of the final price is not in a term yet. Use "Fill remaining" on a term to add it.', ['amount' => $rupiah($termSummary['remaining'])]) }}
+                                    @else
+                                        {{ __('The terms exceed the final price by :amount.', ['amount' => $rupiah(-$termSummary['remaining'])]) }}
+                                    @endif
+                                    {{ __('Terms may differ from the final price if agreed.') }}
+                                </p>
+                            @else
+                                <p class="mt-2 text-xs text-base-content/60">{{ __('Set the final price in step 2 to enter terms as a percentage.') }}</p>
+                            @endif
+                        </div>
+
+                        <div class="mt-4 space-y-4">
+                            @foreach ($paymentTerms as $index => $term)
+                                @php($isPercent = ($term['mode'] ?? 'amount') === 'percent')
+                                <fieldset wire:key="term-{{ $term['id'] ?? 'new-'.$index }}" class="rounded-box border border-base-300 p-3" data-test="term-row">
+                                    <legend class="px-1 text-xs font-bold text-base-content/60">{{ __('Term :number', ['number' => $index + 1]) }}</legend>
+
+                                    <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+                                        <div class="grid gap-3 sm:grid-cols-2">
+                                            <x-input :label="__('Description')" wire:model="paymentTerms.{{ $index }}.description" :placeholder="__('Termin 1 (DP 50%)')" required />
+                                            <x-input :label="__('Due Date')" wire:model="paymentTerms.{{ $index }}.due_date" type="date" required />
+                                        </div>
+
+                                        <div class="flex items-start gap-1 md:pt-0">
+                                            <div class="w-full md:w-64">
+                                                <div class="mb-1 flex items-center justify-between gap-2">
+                                                    <span class="text-sm font-semibold" id="term-{{ $index }}-amount-label">{{ $isPercent ? __('Percentage') : __('Amount (IDR)') }}</span>
+                                                    <div class="join" role="radiogroup" aria-label="{{ __('Enter term :number as', ['number' => $index + 1]) }}">
+                                                        <input
+                                                            type="radio"
+                                                            class="join-item btn btn-xs"
+                                                            name="term-{{ $index }}-mode"
+                                                            value="amount"
+                                                            wire:model.live="paymentTerms.{{ $index }}.mode"
+                                                            aria-label="Rp"
+                                                            title="{{ __('Enter an amount') }}"
+                                                        />
+                                                        <input
+                                                            type="radio"
+                                                            class="join-item btn btn-xs"
+                                                            name="term-{{ $index }}-mode"
+                                                            value="percent"
+                                                            wire:model.live="paymentTerms.{{ $index }}.mode"
+                                                            aria-label="%"
+                                                            title="{{ __('Enter a percentage of the final price') }}"
+                                                            @disabled($termSummary['final'] <= 0 && ! $isPercent)
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                @if ($isPercent)
+                                                    <div wire:key="term-{{ $index }}-percent">
+                                                        <x-input
+                                                            wire:model.live.debounce.400ms="paymentTerms.{{ $index }}.percent"
+                                                            inputmode="decimal"
+                                                            suffix="%"
+                                                            placeholder="0"
+                                                            autocomplete="off"
+                                                            aria-labelledby="term-{{ $index }}-amount-label"
+                                                            :hint="'= '.$rupiah(\App\Support\PaymentTermMath::rupiah($term['amount'] ?? 0))"
+                                                            error-field="paymentTerms.{{ $index }}.percent"
+                                                        />
+                                                    </div>
+                                                @else
+                                                    <div wire:key="term-{{ $index }}-amount">
+                                                        <x-money-input
+                                                            wire:model.live="paymentTerms.{{ $index }}.amount"
+                                                            placeholder="0"
+                                                            :aria-label="__('Amount (IDR) for term :number', ['number' => $index + 1])"
+                                                            :hint="filled($term['percent'] ?? '') ? __(':percent% of the final price', ['percent' => $term['percent']]) : null"
+                                                        />
+                                                    </div>
+                                                @endif
+                                            </div>
+
+                                            <div class="flex flex-col gap-1 pt-7">
+                                                @if ($termSummary['remaining'] !== 0 && $termSummary['final'] > 0)
+                                                    <x-button
+                                                        icon="o-calculator"
+                                                        type="button"
+                                                        wire:click="fillRemaining({{ $index }})"
+                                                        spinner="fillRemaining({{ $index }})"
+                                                        class="btn-ghost btn-circle btn-sm"
+                                                        :aria-label="__('Fill remaining into term :number', ['number' => $index + 1])"
+                                                        :tooltip-left="__('Fill remaining')"
+                                                        data-test="fill-remaining"
+                                                    />
+                                                @endif
+                                                <x-button
+                                                    icon="o-trash"
+                                                    type="button"
+                                                    wire:click="removePaymentTerm({{ $index }})"
+                                                    class="btn-ghost btn-circle btn-sm text-error"
+                                                    :aria-label="__('Remove term :number', ['number' => $index + 1])"
+                                                    :tooltip-left="__('Remove term')"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </fieldset>
                             @endforeach
                         </div>
 
@@ -250,7 +407,7 @@
                             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                 <div><span class="eyebrow text-base-content/50">{{ __('Doctor') }}</span><div class="mt-1 text-sm font-semibold">{{ $selectedDoctor?->name ?? '—' }}</div></div>
                                 <div><span class="eyebrow text-base-content/50">{{ __('Company') }}</span><div class="mt-1 text-sm font-semibold">{{ $companyName ?: '—' }}</div></div>
-                                <div><span class="eyebrow text-base-content/50">{{ __('PIC') }}</span><div class="mt-1 text-sm font-semibold">{{ $picName ?: '—' }}</div><div class="text-xs text-base-content/50">{{ $picContact }}</div></div>
+                                <div><span class="eyebrow text-base-content/50">{{ __('PIC') }}</span><div class="mt-1 text-sm font-semibold">{{ $picName ?: '—' }}</div><div class="text-xs text-base-content/50">{{ \App\Support\ContactInfo::display($picContact) }}</div></div>
                                 <div><span class="eyebrow text-base-content/50">{{ __('Package') }}</span><div class="mt-1 text-sm font-semibold">{{ $selectedPackage?->name ?? __('Custom') }}</div></div>
                             </div>
 
@@ -294,7 +451,8 @@
                                                 <tr>
                                                     <td class="font-semibold">{{ $term['description'] ?: '—' }}</td>
                                                     <td>{{ $term['due_date'] ?: '—' }}</td>
-                                                    <td>Rp {{ number_format((float) ($term['amount'] ?: 0), 0, ',', '.') }}</td>
+                                                    <td class="tabular-nums">{{ $rupiah(\App\Support\PaymentTermMath::rupiah($term['amount'] ?? 0)) }}</td>
+                                                    <td class="tabular-nums text-base-content/60">{{ filled($term['percent'] ?? '') ? $term['percent'].'%' : '' }}</td>
                                                 </tr>
                                             @empty
                                                 <tr><td class="text-base-content/50">{{ __('No payment terms.') }}</td></tr>
@@ -337,11 +495,10 @@
                 {{ __('Doctors are non-login initiators. A public read-only link is generated automatically.') }}
             </p>
             <x-input :label="__('Name')" wire:model="newDoctorName" :placeholder="__('Dr. Budi Santoso')" required />
-            <x-input
-                :label="__('Contact')"
-                :hint="__('phone / WhatsApp (optional)')"
+            <x-phone-input
+                :label="__('Phone / WhatsApp')"
+                :hint="__('Optional. Digits only, e.g. 081234567890.')"
                 wire:model="newDoctorPhone"
-                placeholder="+62 812 3456 7890"
             />
         </div>
 

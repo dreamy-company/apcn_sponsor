@@ -37,7 +37,7 @@ class DealWizardTest extends TestCase
             ->set('doctorId', $doctor->id)
             ->set('companyName', 'PT Contoh')
             ->set('picName', 'Budi')
-            ->set('picContact', '0812')
+            ->set('picContact', '081234567890')
             ->call('nextStep')          // → step 2
             ->set('finalPrice', '1000')
             ->call('nextStep')          // no items checked
@@ -131,7 +131,7 @@ class DealWizardTest extends TestCase
         $doctor = User::where('name', 'Dr. Baru')->firstOrFail();
 
         $this->assertSame(UserRole::Doctor, $doctor->role);
-        $this->assertSame('+62 812 3456 7890', $doctor->phone);
+        $this->assertSame('+6281234567890', $doctor->phone, 'Stored normalized.');
         $this->assertNotNull($doctor->public_token);
         $component->assertSet('doctorId', $doctor->id);
     }
