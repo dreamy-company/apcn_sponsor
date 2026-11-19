@@ -29,15 +29,11 @@
                     :placeholder="__('Not specified')"
                 />
 
-                <x-input
+                <x-money-input
                     :label="__('Default Price (IDR)')"
                     :hint="__('Rate-card price when sold separately as an add-on. Leave blank if quoted per deal.')"
                     wire:model="defaultPrice"
-                    type="number"
-                    min="0"
-                    step="0.01"
                     placeholder="0"
-                    prefix="Rp"
                 />
 
                 <x-input

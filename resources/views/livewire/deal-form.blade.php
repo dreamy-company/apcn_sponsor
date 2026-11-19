@@ -177,13 +177,11 @@
                                                     @click.stop
                                                 />
                                                 @if ($item['is_addon'])
-                                                    <x-input
+                                                    <x-money-input
                                                         wire:model="items.{{ $index }}.custom_price"
-                                                        class="w-28"
-                                                        type="number"
-                                                        min="0"
-                                                        step="0.01"
+                                                        class="w-36"
                                                         :placeholder="__('Price')"
+                                                        :aria-label="__('Price for :item', ['item' => $item['name']])"
                                                         @click.stop
                                                     />
                                                 @endif
@@ -196,7 +194,7 @@
                                 @error('items') <div class="mt-1 text-error">{{ $message }}</div> @enderror
                             </div>
 
-                            <x-input :label="__('Final Price (IDR)')" wire:model="finalPrice" type="number" min="0" step="0.01" placeholder="0" prefix="Rp" />
+                            <x-money-input :label="__('Final Price (IDR)')" wire:model="finalPrice" placeholder="0" />
 
                             <div>
                                 <x-file
@@ -226,7 +224,7 @@
                                 <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end">
                                     <x-input :label="__('Description')" wire:model="paymentTerms.{{ $index }}.description" :placeholder="__('Termin 1 (DP 50%)')" />
                                     <x-input :label="__('Due Date')" wire:model="paymentTerms.{{ $index }}.due_date" type="date" />
-                                    <x-input :label="__('Amount (IDR)')" wire:model="paymentTerms.{{ $index }}.amount" type="number" min="0" step="0.01" placeholder="0" />
+                                    <x-money-input :label="__('Amount (IDR)')" wire:model="paymentTerms.{{ $index }}.amount" placeholder="0" />
                                     <x-button icon="o-trash" type="button" wire:click="removePaymentTerm({{ $index }})" class="btn-ghost btn-circle text-error" :aria-label="__('Remove term')" />
                                 </div>
                             @endforeach
