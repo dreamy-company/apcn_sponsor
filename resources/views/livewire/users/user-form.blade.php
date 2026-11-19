@@ -8,10 +8,6 @@
             <x-button :label="__('Back')" icon="o-arrow-left" :link="route('users.index')" class="btn-ghost" />
         </div>
 
-        @if (session('status'))
-            <x-alert :title="session('status')" icon="o-check-circle" class="alert-success" />
-        @endif
-
         <x-card>
             <form wire:submit="save" class="space-y-4">
                 <div class="grid gap-4 sm:grid-cols-2">

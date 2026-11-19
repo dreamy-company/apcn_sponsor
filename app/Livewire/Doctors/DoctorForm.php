@@ -8,9 +8,12 @@ use App\DTOs\Doctor\DoctorData;
 use App\Models\User;
 use Illuminate\View\View;
 use Livewire\Component;
+use Mary\Traits\Toast;
 
 class DoctorForm extends Component
 {
+    use Toast;
+
     public ?User $doctor = null;
 
     public string $name = '';
@@ -46,9 +49,10 @@ class DoctorForm extends Component
             ? app(UpdateDoctorAction::class)->execute($this->doctor, $data)
             : app(CreateDoctorAction::class)->execute($data);
 
-        session()->flash('status', $this->doctor ? 'Doctor updated.' : 'Doctor created.');
-
-        $this->redirect(route('doctors.index'), navigate: true);
+        $this->success(
+            $this->doctor ? __('Doctor updated.') : __('Doctor created.'),
+            redirectTo: route('doctors.index'),
+        );
     }
 
     public function render(): View

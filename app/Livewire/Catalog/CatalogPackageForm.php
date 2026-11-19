@@ -11,9 +11,12 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 use Illuminate\View\View;
 use Livewire\Component;
+use Mary\Traits\Toast;
 
 class CatalogPackageForm extends Component
 {
+    use Toast;
+
     public ?Package $package = null;
 
     public string $name = '';
@@ -69,9 +72,10 @@ class CatalogPackageForm extends Component
             ? app(UpdatePackageAction::class)->execute($this->package, $data)
             : app(CreatePackageAction::class)->execute($data);
 
-        session()->flash('status', $this->package ? 'Package updated.' : 'Package created.');
-
-        $this->redirect(route('catalog.packages.index'), navigate: true);
+        $this->success(
+            $this->package ? __('Package updated.') : __('Package created.'),
+            redirectTo: route('catalog.packages.index'),
+        );
     }
 
     public function render(): View

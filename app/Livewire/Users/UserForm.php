@@ -11,9 +11,12 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use Livewire\Component;
+use Mary\Traits\Toast;
 
 class UserForm extends Component
 {
+    use Toast;
+
     public ?User $user = null;
 
     public string $name = '';
@@ -56,9 +59,10 @@ class UserForm extends Component
             ? app(UpdateUserAction::class)->execute($this->user, $data)
             : app(CreateUserAction::class)->execute($data);
 
-        session()->flash('status', $this->user ? 'User updated.' : 'User created.');
-
-        $this->redirect(route('users.index'), navigate: true);
+        $this->success(
+            $this->user ? __('User updated.') : __('User created.'),
+            redirectTo: route('users.index'),
+        );
     }
 
     public function render(): View

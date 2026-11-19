@@ -8,10 +8,6 @@
             <x-button :label="__('Back')" icon="o-arrow-left" :link="route('catalog.items.index')" class="btn-ghost" />
         </div>
 
-        @if (session('status'))
-            <x-alert :title="session('status')" icon="o-check-circle" class="alert-success" />
-        @endif
-
         <x-card>
             <form wire:submit="save" class="space-y-4">
                 <x-input :label="__('Name')" wire:model="name" :placeholder="__('Booth 3x3m')" />

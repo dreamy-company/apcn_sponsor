@@ -19,16 +19,19 @@ use App\Models\Sponsor;
 use App\Models\User;
 use App\Services\QuotaService;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
+use Mary\Traits\Toast;
 
 class DealForm extends Component
 {
-    use WithFileUploads;
+    use Toast, WithFileUploads;
 
     public const TOTAL_STEPS = 4;
 
@@ -386,7 +389,15 @@ class DealForm extends Component
 
     public function save(): void
     {
-        $validated = $this->validate();
+        try {
+            $validated = $this->validate();
+        } catch (ValidationException $e) {
+            // All steps share one form, but only the current one is visible:
+            // jump to the first step that has an error so it can be seen.
+            $this->showFirstErrorStep(array_keys($e->errors()));
+
+            throw $e;
+        }
 
         $items = collect($this->items)
             ->filter(fn (array $row): bool => $row['checked'])
@@ -400,13 +411,15 @@ class DealForm extends Component
             ->all();
 
         if ($items === []) {
-            $this->addError('items', 'Select at least one item.');
+            $this->addError('items', __('Select at least one item.'));
+            $this->showFirstErrorStep(['items']);
 
             return;
         }
 
         if (($violation = $this->quotaViolation()) !== null) {
             $this->addError('items', $violation);
+            $this->showFirstErrorStep(['items']);
 
             return;
         }
@@ -427,8 +440,10 @@ class DealForm extends Component
                 ? app(UpdateDealAction::class)->execute($this->deal, $data)
                 : app(CreateDealAction::class)->execute($data);
         } catch (DealNotEditableException $e) {
-            // Finalized in another tab while this form was open.
+            // Finalized in another tab while this form was open: it concerns
+            // the whole deal, so say it on screen whatever step is open.
             $this->addError('items', $e->getMessage());
+            $this->error($e->getMessage());
 
             return;
         }
@@ -439,9 +454,42 @@ class DealForm extends Component
             app(StoreDealAssetAction::class)->execute($deal, $file, $uploaderId);
         }
 
-        session()->flash('status', $this->deal ? 'Deal updated.' : 'Deal created.');
+        $this->success(
+            $this->deal ? __('Deal updated.') : __('Deal created.'),
+            redirectTo: route('deals.show', $deal),
+        );
+    }
 
-        $this->redirect(route('deals.show', $deal), navigate: true);
+    /**
+     * Wizard step that holds a given validation key.
+     */
+    protected function stepForErrorKey(string $key): int
+    {
+        return match (true) {
+            Str::startsWith($key, ['doctorId', 'companyName', 'picName', 'picContact']) => 1,
+            Str::startsWith($key, 'paymentTerms') => 3,
+            default => 2, // package, final price, items, assets
+        };
+    }
+
+    /**
+     * Move to the earliest step that has one of the given error keys, and
+     * tell the user, since errors on other steps would otherwise stay hidden.
+     *
+     * @param  list<string>  $keys
+     */
+    protected function showFirstErrorStep(array $keys): void
+    {
+        if ($keys === []) {
+            return;
+        }
+
+        $step = min(array_map(fn (string $key): int => $this->stepForErrorKey($key), $keys));
+
+        if ($step !== $this->currentStep) {
+            $this->currentStep = $step;
+            $this->warning(__('Please fix the highlighted fields on this step.'));
+        }
     }
 
     public function render(): View
@@ -548,7 +596,7 @@ class DealForm extends Component
 
         return match ($step) {
             1 => Arr::only($rules, ['doctorId', 'companyName', 'picName', 'picContact']),
-            2 => Arr::only($rules, ['packageId', 'finalPrice', 'items.*.item_id', 'items.*.checked', 'items.*.custom_price']),
+            2 => Arr::only($rules, ['packageId', 'finalPrice', 'items.*.item_id', 'items.*.checked', 'items.*.quantity', 'items.*.custom_price', 'assets', 'assets.*']),
             3 => Arr::only($rules, ['paymentTerms.*.description', 'paymentTerms.*.due_date', 'paymentTerms.*.amount']),
             default => [],
         };

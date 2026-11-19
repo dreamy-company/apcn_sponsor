@@ -10,9 +10,12 @@ use App\Models\Item;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Component;
+use Mary\Traits\Toast;
 
 class CatalogItemForm extends Component
 {
+    use Toast;
+
     public ?Item $item = null;
 
     public string $name = '';
@@ -62,9 +65,10 @@ class CatalogItemForm extends Component
             ? app(UpdateItemAction::class)->execute($this->item, $data)
             : app(CreateItemAction::class)->execute($data);
 
-        session()->flash('status', $this->item ? 'Item updated.' : 'Item created.');
-
-        $this->redirect(route('catalog.items.index'), navigate: true);
+        $this->success(
+            $this->item ? __('Item updated.') : __('Item created.'),
+            redirectTo: route('catalog.items.index'),
+        );
     }
 
     public function render(): View
