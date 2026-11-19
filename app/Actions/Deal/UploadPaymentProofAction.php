@@ -20,12 +20,12 @@ class UploadPaymentProofAction
                 Storage::disk($paymentTerm->proof_disk ?? 'public')->delete($paymentTerm->proof_path);
             }
 
-            $path = $file->store("payment-proofs/{$paymentTerm->deal_id}", 'public');
+            $path = $file->store("payment-proofs/{$paymentTerm->deal_id}", PaymentTerm::PROOF_DISK);
 
             // Quietly update the file columns, then log a single clean entry
             // (avoids the observer dumping raw path strings into the audit trail).
             $paymentTerm->updateQuietly([
-                'proof_disk' => 'public',
+                'proof_disk' => PaymentTerm::PROOF_DISK,
                 'proof_path' => $path,
                 'proof_original_name' => $file->getClientOriginalName(),
                 'proof_size' => $file->getSize(),

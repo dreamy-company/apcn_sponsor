@@ -80,7 +80,7 @@ class DealShow extends Component
 
         $this->validate([
             'assets' => ['array'],
-            'assets.*' => ['file', 'max:51200'], // 50 MB each
+            'assets.*' => DealAsset::uploadRules(),
             'assetNames.*' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -181,10 +181,7 @@ class DealShow extends Component
     {
         $this->authorizeJ4u();
 
-        $term = $this->dealPaymentTerm($paymentTermId);
-        abort_unless($term->proof_path !== null, 404);
-
-        return Storage::disk($term->proof_disk ?? 'public')->download($term->proof_path, $term->proofDownloadName());
+        return $this->dealPaymentTerm($paymentTermId)->downloadProof();
     }
 
     public function markMaterialReceived(int $materialDeadlineId): void

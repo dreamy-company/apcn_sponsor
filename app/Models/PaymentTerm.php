@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * @property int $id
@@ -36,6 +37,9 @@ class PaymentTerm extends Model
     /** @use HasFactory<PaymentTermFactory> */
     use HasFactory;
 
+    /** Private disk: transfer proofs are only served through authorized downloads. */
+    public const PROOF_DISK = 'local';
+
     /** @return BelongsTo<Deal, $this> */
     public function deal(): BelongsTo
     {
@@ -48,13 +52,13 @@ class PaymentTerm extends Model
     }
 
     /**
-     * Public URL to the transfer proof (null when none).
+     * Stream the transfer proof as a download. Callers must authorize first.
      */
-    public function proofUrl(): ?string
+    public function downloadProof(): StreamedResponse
     {
-        return $this->proof_path !== null
-            ? Storage::disk($this->proof_disk ?? 'public')->url($this->proof_path)
-            : null;
+        abort_unless($this->proof_path !== null, 404);
+
+        return Storage::disk($this->proof_disk ?? 'public')->download($this->proof_path, $this->proofDownloadName());
     }
 
     /**

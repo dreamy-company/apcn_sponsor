@@ -104,7 +104,7 @@
 
                             @if (auth()->user()->isJ4u())
                                 <form wire:submit="uploadAssets({{ $deal->id }})" class="flex flex-wrap items-end gap-2">
-                                    <x-file wire:model="dealAssets.{{ $deal->id }}" multiple class="max-w-xs" />
+                                    <x-file wire:model="dealAssets.{{ $deal->id }}" multiple :accept="\App\Models\DealAsset::acceptAttribute()" class="max-w-xs" />
                                     <x-button :label="__('Upload')" icon="o-arrow-up-tray" type="submit" class="btn-primary btn-sm" spinner="uploadAssets({{ $deal->id }})" />
                                 </form>
                             @endif

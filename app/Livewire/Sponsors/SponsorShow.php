@@ -54,7 +54,7 @@ class SponsorShow extends Component
 
         $this->validate([
             "dealAssets.$dealId" => ['array'],
-            "dealAssets.$dealId.*" => ['file', 'max:51200'], // 50 MB each
+            "dealAssets.$dealId.*" => DealAsset::uploadRules(),
         ]);
 
         $uploaderId = auth()->id() !== null ? (int) auth()->id() : null;

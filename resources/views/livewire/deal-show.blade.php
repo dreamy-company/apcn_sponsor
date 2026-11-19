@@ -128,7 +128,7 @@
             @if (auth()->user()->isJ4u())
                 <form wire:submit="uploadAssets" class="mt-4 space-y-3">
                     <div class="flex flex-wrap items-end gap-3">
-                        <x-file wire:model="assets" multiple class="max-w-md grow" :hint="__('Optional. Give each file a name below.')" />
+                        <x-file wire:model="assets" multiple :accept="\App\Models\DealAsset::acceptAttribute()" class="max-w-md grow" :hint="__('Optional. Give each file a name below.')" />
                         <x-button :label="__('Upload')" icon="o-arrow-up-tray" type="submit" class="btn-primary" spinner="uploadAssets" />
                     </div>
 

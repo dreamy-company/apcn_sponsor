@@ -186,6 +186,7 @@
                                 <x-file
                                     wire:model="assets"
                                     multiple
+                                    :accept="\App\Models\DealAsset::acceptAttribute()"
                                     :label="__('Assets (optional)')"
                                     :hint="__('Contracts, artwork, etc. Max 50MB each. You can also add these later on the sponsor page.')"
                                 />

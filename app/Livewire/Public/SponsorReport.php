@@ -4,11 +4,13 @@ namespace App\Livewire\Public;
 
 use App\Models\Deal;
 use App\Models\Package;
+use App\Models\PaymentTerm;
 use App\Models\Setting;
 use App\Models\Sponsor;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Layout('layouts.public')]
 class SponsorReport extends Component
@@ -47,6 +49,22 @@ class SponsorReport extends Component
         }
 
         $this->addError('code', __('Incorrect access code.'));
+    }
+
+    /**
+     * Download a transfer proof of one of this sponsor's deals. Gated by the
+     * server-side session unlock, never by the client-side `$unlocked` flag.
+     */
+    public function downloadProof(int $paymentTermId): StreamedResponse
+    {
+        abort_unless(session('public_report_unlocked', false) === true, 403);
+
+        $term = PaymentTerm::query()
+            ->whereKey($paymentTermId)
+            ->whereHas('deal', fn ($q) => $q->where('sponsor_id', $this->sponsor->id))
+            ->firstOrFail();
+
+        return $term->downloadProof();
     }
 
     public function render(): View

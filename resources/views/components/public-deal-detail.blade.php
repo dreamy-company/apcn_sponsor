@@ -79,9 +79,9 @@
                             <td><span class="badge badge-soft {{ $term->status === \App\Enums\PaymentStatus::Paid ? 'badge-success' : 'badge-ghost' }}">{{ $term->status->label() }}</span></td>
                             <td>
                                 @if ($term->hasProof())
-                                    <a href="{{ $term->proofUrl() }}" target="_blank" class="link link-primary inline-flex items-center gap-1 text-sm">
-                                        <x-icon name="o-paper-clip" class="h-4 w-4" /> {{ __('View') }}
-                                    </a>
+                                    <button type="button" wire:click="downloadProof({{ $term->id }})" class="link link-primary inline-flex items-center gap-1 text-sm">
+                                        <x-icon name="o-arrow-down-tray" class="h-4 w-4" /> {{ __('Download') }}
+                                    </button>
                                 @else
                                     <span class="text-base-content/40">—</span>
                                 @endif

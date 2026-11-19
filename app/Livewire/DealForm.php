@@ -8,8 +8,11 @@ use App\Actions\Deal\UpdateDealAction;
 use App\Actions\Doctor\CreateDoctorAction;
 use App\DTOs\Deal\DealData;
 use App\DTOs\Doctor\DoctorData;
+use App\Enums\DealStatus;
 use App\Enums\UserRole;
+use App\Exceptions\DealNotEditableException;
 use App\Models\Deal;
+use App\Models\DealAsset;
 use App\Models\Item;
 use App\Models\Package;
 use App\Models\User;
@@ -57,7 +60,7 @@ class DealForm extends Component
     /** @var array<int, array{item_id: int, name: string, type: string|null, quota: int|null, default_price: string|null, is_addon: bool, checked: bool, quantity: int|null, custom_price: string}> */
     public array $items = [];
 
-    /** @var array<int, array{description: string, due_date: string, amount: string}> */
+    /** @var array<int, array{id: int|null, description: string, due_date: string, amount: string}> */
     public array $paymentTerms = [];
 
     /** @var array<int, TemporaryUploadedFile> */
@@ -66,6 +69,9 @@ class DealForm extends Component
     public function mount(?Deal $deal = null): void
     {
         abort_unless(auth()->user()->isJ4u(), 403);
+
+        // BR-05: only drafts are editable; finalized deals are read-only.
+        abort_if($deal !== null && $deal->status !== DealStatus::Draft, 403);
 
         $this->deal = $deal;
 
@@ -81,6 +87,7 @@ class DealForm extends Component
 
             $this->paymentTerms = $deal->paymentTerms()->get()
                 ->map(fn ($term): array => [
+                    'id' => $term->id,
                     'description' => $term->description,
                     'due_date' => $term->due_date->format('Y-m-d'),
                     'amount' => $term->amount,
@@ -381,9 +388,16 @@ class DealForm extends Component
             paymentTerms: array_values($this->paymentTerms),
         );
 
-        $deal = $this->deal
-            ? app(UpdateDealAction::class)->execute($this->deal, $data)
-            : app(CreateDealAction::class)->execute($data);
+        try {
+            $deal = $this->deal
+                ? app(UpdateDealAction::class)->execute($this->deal, $data)
+                : app(CreateDealAction::class)->execute($data);
+        } catch (DealNotEditableException $e) {
+            // Finalized in another tab while this form was open.
+            $this->addError('items', $e->getMessage());
+
+            return;
+        }
 
         $uploaderId = auth()->id() !== null ? (int) auth()->id() : null;
 
@@ -476,11 +490,11 @@ class DealForm extends Component
     }
 
     /**
-     * @return array{description: string, due_date: string, amount: string}
+     * @return array{id: int|null, description: string, due_date: string, amount: string}
      */
     protected function emptyTerm(): array
     {
-        return ['description' => '', 'due_date' => '', 'amount' => ''];
+        return ['id' => null, 'description' => '', 'due_date' => '', 'amount' => ''];
     }
 
     /**
@@ -516,7 +530,8 @@ class DealForm extends Component
             'items.*.quantity' => ['nullable', 'integer', 'min:0'],
             'items.*.custom_price' => ['nullable', 'numeric', 'min:0'],
             'assets' => ['array'],
-            'assets.*' => ['file', 'max:51200'],
+            'assets.*' => DealAsset::uploadRules(),
+            'paymentTerms.*.id' => ['nullable', 'integer'],
             'paymentTerms.*.description' => ['required', 'string', 'max:255'],
             'paymentTerms.*.due_date' => ['required', 'date'],
             'paymentTerms.*.amount' => ['required', 'numeric', 'min:0'],

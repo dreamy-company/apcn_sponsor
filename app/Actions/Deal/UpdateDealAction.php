@@ -3,18 +3,33 @@
 namespace App\Actions\Deal;
 
 use App\DTOs\Deal\DealData;
+use App\Enums\DealStatus;
+use App\Exceptions\DealNotEditableException;
 use App\Models\Deal;
+use App\Models\PaymentTerm;
 use App\Models\Sponsor;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class UpdateDealAction
 {
     /**
      * Update a draft deal: sponsor info, base package, items, and payment terms.
+     *
+     * @throws DealNotEditableException when the deal is no longer a draft (BR-05).
      */
     public function execute(Deal $deal, DealData $data): Deal
     {
         return DB::transaction(function () use ($deal, $data): Deal {
+            // Re-read the status under a row lock so a deal finalized in
+            // another tab cannot be edited afterwards.
+            $current = Deal::whereKey($deal->id)->lockForUpdate()->first(['id', 'status']);
+
+            if ($current?->status !== DealStatus::Draft) {
+                throw new DealNotEditableException(__('Only draft deals can be edited.'));
+            }
+
             $previousSponsorId = $deal->sponsor_id;
 
             // Resolve the sponsor by company name (it may have changed). A company
@@ -40,11 +55,7 @@ class UpdateDealAction
 
             $this->syncItems($deal, $data->items);
 
-            $deal->paymentTerms()->delete();
-
-            foreach ($data->paymentTerms as $term) {
-                $deal->paymentTerms()->create($term);
-            }
+            $this->syncPaymentTerms($deal, $data->paymentTerms);
 
             return $deal;
         });
@@ -66,5 +77,44 @@ class UpdateDealAction
         ])->all();
 
         $deal->items()->sync($pivot);
+    }
+
+    /**
+     * Sync terms by id so existing terms keep their paid status and transfer
+     * proof: rows with a known id are updated, rows without one are created,
+     * and terms missing from the form are deleted (proof file removed after
+     * commit). Ids that belong to another deal are treated as new rows.
+     *
+     * @param  array<int, array{id?: int|string|null, description: string, due_date: string, amount: string}>  $terms
+     */
+    protected function syncPaymentTerms(Deal $deal, array $terms): void
+    {
+        $existing = $deal->paymentTerms()->get()->keyBy('id');
+        $kept = [];
+
+        foreach ($terms as $term) {
+            $attributes = Arr::only($term, ['description', 'due_date', 'amount']);
+            $id = isset($term['id']) && $term['id'] !== '' ? (int) $term['id'] : null;
+
+            if ($id !== null && $existing->has($id) && ! in_array($id, $kept, true)) {
+                $existing->get($id)?->update($attributes);
+                $kept[] = $id;
+
+                continue;
+            }
+
+            $deal->paymentTerms()->create($attributes);
+        }
+
+        $existing->except($kept)->each(function (PaymentTerm $removed): void {
+            if ($removed->proof_path !== null) {
+                $disk = $removed->proof_disk ?? 'public';
+                $path = $removed->proof_path;
+
+                DB::afterCommit(fn () => Storage::disk($disk)->delete($path));
+            }
+
+            $removed->delete();
+        });
     }
 }

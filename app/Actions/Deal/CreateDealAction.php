@@ -6,6 +6,7 @@ use App\DTOs\Deal\DealData;
 use App\Enums\DealStatus;
 use App\Models\Deal;
 use App\Models\Sponsor;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class CreateDealAction
@@ -37,7 +38,7 @@ class CreateDealAction
             $this->syncItems($deal, $data->items);
 
             foreach ($data->paymentTerms as $term) {
-                $deal->paymentTerms()->create($term);
+                $deal->paymentTerms()->create(Arr::only($term, ['description', 'due_date', 'amount']));
             }
 
             return $deal;

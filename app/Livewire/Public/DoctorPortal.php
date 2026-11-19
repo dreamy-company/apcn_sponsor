@@ -2,11 +2,13 @@
 
 namespace App\Livewire\Public;
 
+use App\Models\PaymentTerm;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Layout('layouts.public')]
 class DoctorPortal extends Component
@@ -39,6 +41,22 @@ class DoctorPortal extends Component
         }
 
         $this->addError('code', __('Incorrect access code.'));
+    }
+
+    /**
+     * Download a transfer proof of one of this doctor's deals. Gated by the
+     * server-side session unlock, never by the client-side `$unlocked` flag.
+     */
+    public function downloadProof(int $paymentTermId): StreamedResponse
+    {
+        abort_unless(session('public_portal_unlocked', false) === true, 403);
+
+        $term = PaymentTerm::query()
+            ->whereKey($paymentTermId)
+            ->whereHas('deal', fn ($q) => $q->where('doctor_id', $this->doctor->id))
+            ->firstOrFail();
+
+        return $term->downloadProof();
     }
 
     public function render(): View

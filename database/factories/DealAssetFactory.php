@@ -20,7 +20,7 @@ class DealAssetFactory extends Factory
 
         return [
             'deal_id' => Deal::factory(),
-            'disk' => 'public',
+            'disk' => DealAsset::DISK,
             'path' => 'deal-assets/'.fake()->uuid().'/'.$name,
             'original_name' => $name,
             'mime_type' => 'application/pdf',

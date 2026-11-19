@@ -6,19 +6,24 @@ use App\Models\Deal;
 use App\Models\DealAsset;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class StoreDealAssetAction
 {
     /**
-     * Store an uploaded file on the public disk and record it against the deal.
+     * Store an uploaded file on the private disk and record it against the deal.
+     * The stored name is random and keeps the (whitelisted) client extension.
      */
     public function execute(Deal $deal, UploadedFile $file, ?int $uploadedBy = null, ?string $name = null): DealAsset
     {
         return DB::transaction(function () use ($deal, $file, $uploadedBy, $name): DealAsset {
-            $path = $file->store("deal-assets/{$deal->id}", 'public');
+            $extension = Str::lower($file->getClientOriginalExtension());
+            $filename = Str::random(40).($extension !== '' ? '.'.$extension : '');
+
+            $path = $file->storeAs("deal-assets/{$deal->id}", $filename, DealAsset::DISK);
 
             return $deal->assets()->create([
-                'disk' => 'public',
+                'disk' => DealAsset::DISK,
                 'path' => $path,
                 'original_name' => $file->getClientOriginalName(),
                 'name' => ($name !== null && trim($name) !== '') ? trim($name) : null,

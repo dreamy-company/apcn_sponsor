@@ -201,7 +201,7 @@ class QuotaSponsorAssetTest extends TestCase
 
     public function test_admin_can_upload_a_large_asset_in_the_wizard(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         $doctor = User::factory()->doctor()->create();
@@ -224,12 +224,12 @@ class QuotaSponsorAssetTest extends TestCase
         $deal = Deal::whereHas('sponsor', fn ($q) => $q->where('company_name', 'PT Asset'))->firstOrFail();
 
         $this->assertSame(1, $deal->assets()->count());
-        Storage::disk('public')->assertExists($deal->assets()->first()->path);
+        Storage::disk('local')->assertExists($deal->assets()->first()->path);
     }
 
     public function test_oversized_asset_is_rejected(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         // A ~60MB file exceeds the 50MB cap and is rejected by Livewire's
@@ -241,7 +241,7 @@ class QuotaSponsorAssetTest extends TestCase
 
     public function test_admin_can_upload_and_delete_assets_on_the_sponsor_page(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         $sponsor = Sponsor::factory()->create();
@@ -252,18 +252,18 @@ class QuotaSponsorAssetTest extends TestCase
             ->call('uploadAssets', $deal->id);
 
         $asset = $deal->assets()->firstOrFail();
-        Storage::disk('public')->assertExists($asset->path);
+        Storage::disk('local')->assertExists($asset->path);
 
         Livewire::test(SponsorShow::class, ['sponsor' => $sponsor])
             ->call('deleteAsset', $asset->id);
 
         $this->assertSame(0, $deal->assets()->count());
-        Storage::disk('public')->assertMissing($asset->path);
+        Storage::disk('local')->assertMissing($asset->path);
     }
 
     public function test_asset_can_be_given_a_name_on_upload(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         $sponsor = Sponsor::factory()->create();
@@ -283,7 +283,7 @@ class QuotaSponsorAssetTest extends TestCase
 
     public function test_admin_can_download_a_single_asset_with_its_friendly_name(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         $deal = Deal::factory()->create();
@@ -298,7 +298,7 @@ class QuotaSponsorAssetTest extends TestCase
 
     public function test_admin_can_download_all_assets_as_a_zip(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         $deal = Deal::factory()->create();
@@ -312,7 +312,7 @@ class QuotaSponsorAssetTest extends TestCase
 
     public function test_download_all_with_no_assets_downloads_nothing(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         $deal = Deal::factory()->create();

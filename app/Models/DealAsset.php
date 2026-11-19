@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 
@@ -34,6 +33,46 @@ class DealAsset extends Model
     /** @use HasFactory<DealAssetFactory> */
     use HasFactory;
 
+    /**
+     * Private disk (storage/app/private): files are never web-accessible and
+     * are only served through the authorized download actions.
+     */
+    public const DISK = 'local';
+
+    public const MAX_KILOBYTES = 51200; // 50 MB
+
+    /**
+     * Upload whitelist: documents, images, design sources, archives, video.
+     * Executable/markup types (php, html, svg, js, …) are never accepted.
+     *
+     * @var list<string>
+     */
+    public const ALLOWED_EXTENSIONS = [
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'txt',
+        'jpg', 'jpeg', 'png', 'webp', 'gif',
+        'ai', 'eps', 'psd',
+        'zip', 'rar',
+        'mp4', 'mov',
+    ];
+
+    /**
+     * Validation rules for a single uploaded asset.
+     *
+     * @return list<string>
+     */
+    public static function uploadRules(): array
+    {
+        return ['file', 'max:'.self::MAX_KILOBYTES, 'extensions:'.implode(',', self::ALLOWED_EXTENSIONS)];
+    }
+
+    /**
+     * Value for the file input's `accept` attribute.
+     */
+    public static function acceptAttribute(): string
+    {
+        return implode(',', array_map(fn (string $ext): string => '.'.$ext, self::ALLOWED_EXTENSIONS));
+    }
+
     /** @return BelongsTo<Deal, $this> */
     public function deal(): BelongsTo
     {
@@ -44,14 +83,6 @@ class DealAsset extends Model
     public function uploadedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by_id');
-    }
-
-    /**
-     * Public URL to download/preview the file.
-     */
-    public function url(): string
-    {
-        return Storage::disk($this->disk)->url($this->path);
     }
 
     /**

@@ -30,7 +30,7 @@ class PaymentProofTest extends TestCase
 
     public function test_admin_can_upload_a_transfer_proof(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         $term = $this->termOnFreshDeal();
@@ -43,7 +43,7 @@ class PaymentProofTest extends TestCase
         $term->refresh();
 
         $this->assertTrue($term->hasProof());
-        Storage::disk('public')->assertExists($term->proof_path);
+        Storage::disk('local')->assertExists($term->proof_path);
         $this->assertDatabaseHas('activity_logs', [
             'deal_id' => $term->deal_id,
             'action' => 'payment_term.proof_uploaded',
@@ -52,7 +52,7 @@ class PaymentProofTest extends TestCase
 
     public function test_admin_can_download_the_proof_with_a_friendly_name(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         $term = $this->termOnFreshDeal();
@@ -70,7 +70,7 @@ class PaymentProofTest extends TestCase
 
     public function test_admin_can_delete_the_proof(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         $term = $this->termOnFreshDeal();
@@ -87,12 +87,12 @@ class PaymentProofTest extends TestCase
         $term->refresh();
 
         $this->assertFalse($term->hasProof());
-        Storage::disk('public')->assertMissing($path);
+        Storage::disk('local')->assertMissing($path);
     }
 
     public function test_disallowed_file_type_is_rejected(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAsJ4u();
 
         $term = $this->termOnFreshDeal();
