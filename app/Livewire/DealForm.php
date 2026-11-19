@@ -15,6 +15,7 @@ use App\Models\Deal;
 use App\Models\DealAsset;
 use App\Models\Item;
 use App\Models\Package;
+use App\Models\PaymentTerm;
 use App\Models\Sponsor;
 use App\Models\User;
 use App\Services\QuotaService;
@@ -34,6 +35,19 @@ class DealForm extends Component
     use Toast, WithFileUploads;
 
     public const TOTAL_STEPS = 4;
+
+    /**
+     * Fields owned by each wizard step (wildcards allowed). The single source
+     * for both per-step validation and "which step shows this error".
+     * Step 4 (Summary) has no fields of its own.
+     *
+     * @var array<int, list<string>>
+     */
+    private const STEP_FIELDS = [
+        1 => ['doctorId', 'companyName', 'picName', 'picContact'],
+        2 => ['packageId', 'finalPrice', 'items', 'items.*.item_id', 'items.*.checked', 'items.*.quantity', 'items.*.custom_price', 'assets', 'assets.*'],
+        3 => ['paymentTerms.*.id', 'paymentTerms.*.description', 'paymentTerms.*.due_date', 'paymentTerms.*.amount'],
+    ];
 
     public ?Deal $deal = null;
 
@@ -82,46 +96,48 @@ class DealForm extends Component
 
         $this->deal = $deal;
 
-        if ($deal) {
-            $deal->load(['sponsor', 'items']);
-
-            $this->doctorId = $deal->doctor_id;
-            $this->companyName = $deal->sponsor->company_name;
-            $this->matchedSponsor = $deal->sponsor->company_name;
-            $this->picName = $deal->sponsor->pic_name;
-            $this->picContact = $deal->sponsor->pic_contact;
-            $this->packageId = $deal->package_id;
-            $this->finalPrice = $deal->final_price;
-
-            $this->paymentTerms = $deal->paymentTerms()->get()
-                ->map(fn ($term): array => [
-                    'id' => $term->id,
-                    'description' => $term->description,
-                    'due_date' => $term->due_date->format('Y-m-d'),
-                    'amount' => $term->amount,
-                ])
-                ->all();
-
-            $this->rebuildItems($deal->items->mapWithKeys(function ($item): array {
-                $pivot = $item->getAttribute('pivot');
-
-                return [
-                    $item->id => [
-                        'is_addon' => (bool) $pivot->is_addon,
-                        'custom_price' => $pivot->custom_price ?? '',
-                        'quantity' => $pivot->quantity,
-                    ],
-                ];
-            })->all());
-        } else {
+        if ($deal === null) {
             $this->paymentTerms = [$this->emptyTerm()];
             $this->rebuildItems();
+
+            return;
         }
 
+        // Relations loaded on the public $deal are re-queried on every Livewire
+        // request, so only load what later requests need; terms are read once.
+        $deal->load(['sponsor', 'items']);
+
+        $this->doctorId = $deal->doctor_id;
+        $this->companyName = $deal->sponsor->company_name;
+        $this->matchedSponsor = $deal->sponsor->company_name;
+        $this->picName = $deal->sponsor->pic_name;
+        $this->picContact = $deal->sponsor->pic_contact;
+        $this->packageId = $deal->package_id;
+        $this->finalPrice = $deal->final_price;
+
+        $this->paymentTerms = $deal->paymentTerms()->get()
+            ->map(fn (PaymentTerm $term): array => [
+                'id' => $term->id,
+                'description' => $term->description,
+                'due_date' => $term->due_date->format('Y-m-d'),
+                'amount' => $term->amount,
+            ])
+            ->all();
+
+        $this->rebuildItems($deal->items->mapWithKeys(function (Item $item): array {
+            $pivot = $item->getAttribute('pivot');
+
+            return [
+                $item->id => [
+                    'is_addon' => (bool) $pivot->is_addon,
+                    'custom_price' => $pivot->custom_price ?? '',
+                    'quantity' => $pivot->quantity,
+                ],
+            ];
+        })->all());
+
         // When editing, every step is already valid — allow free navigation.
-        if ($deal) {
-            $this->maxVisited = self::TOTAL_STEPS;
-        }
+        $this->maxVisited = self::TOTAL_STEPS;
     }
 
     /**
@@ -153,9 +169,7 @@ class DealForm extends Component
 
         $doctor = app(CreateDoctorAction::class)->execute(new DoctorData(
             name: $validated['newDoctorName'],
-            phone: $validated['newDoctorPhone'] !== '' && $validated['newDoctorPhone'] !== null
-                ? $validated['newDoctorPhone']
-                : null,
+            phone: filled($validated['newDoctorPhone']) ? $validated['newDoctorPhone'] : null,
         ));
 
         $this->doctorId = $doctor->id;
@@ -174,18 +188,10 @@ class DealForm extends Component
             $this->validate($rules);
         }
 
-        if ($this->currentStep === 2) {
-            if ($this->checkedItemCount() === 0) {
-                $this->addError('items', __('Select at least one item.'));
+        if ($this->currentStep === 2 && ($error = $this->itemSelectionError()) !== null) {
+            $this->addError('items', $error);
 
-                return;
-            }
-
-            if (($violation = $this->quotaViolation()) !== null) {
-                $this->addError('items', $violation);
-
-                return;
-            }
+            return;
         }
 
         $this->currentStep = min($this->currentStep + 1, self::TOTAL_STEPS);
@@ -207,9 +213,17 @@ class DealForm extends Component
         }
     }
 
-    protected function checkedItemCount(): int
+    /**
+     * Why the current item selection cannot proceed (none selected, or a
+     * package/item quota is exhausted), or null when it can.
+     */
+    protected function itemSelectionError(): ?string
     {
-        return collect($this->items)->filter(fn (array $row): bool => $row['checked'])->count();
+        if (! collect($this->items)->contains('checked', true)) {
+            return __('Select at least one item.');
+        }
+
+        return $this->quotaViolation();
     }
 
     /**
@@ -219,46 +233,38 @@ class DealForm extends Component
      */
     protected function quotaViolation(): ?string
     {
-        $quota = app(QuotaService::class);
+        $quotaService = app(QuotaService::class);
+        $excludeDealId = $this->deal?->id;
 
-        if ($this->packageId) {
-            $package = Package::find($this->packageId);
+        $package = $this->packageId ? Package::find($this->packageId) : null;
 
-            if ($package && $package->quota !== null) {
-                $taken = $quota->packageTakenCount($package->id, $this->deal?->id);
-
-                if ($quota->isFull($package->quota, $taken)) {
-                    return __('Package ":name" is at full quota.', ['name' => $package->name]);
-                }
-            }
+        if ($package?->quota !== null
+            && $quotaService->isFull($package->quota, $quotaService->packageTakenCount($package->id, $excludeDealId))) {
+            return __('Package ":name" is at full quota.', ['name' => $package->name]);
         }
 
-        $takenByItem = $quota->itemTakenUnitsByItem($this->deal?->id);
+        $checked = collect($this->items)->where('checked', true);
 
-        // Quotas come from the database, never from the client-held rows.
-        $quotas = Item::query()
-            ->whereIn('id', collect($this->items)->where('checked', true)->pluck('item_id')->map(fn (mixed $id): int => (int) $id))
+        // Limits come from the database, never from the client-held rows.
+        $limits = Item::query()
+            ->whereIn('id', $checked->pluck('item_id')->map(fn (mixed $id): int => (int) $id))
             ->pluck('quota', 'id');
 
-        foreach ($this->items as $row) {
-            $row['quota'] = $quotas[(int) $row['item_id']] ?? null;
+        $takenByItem = $quotaService->itemTakenUnitsByItem($excludeDealId);
 
-            if (! $row['checked'] || $row['quota'] === null) {
-                continue;
-            }
-
+        foreach ($checked as $row) {
+            $itemId = (int) $row['item_id'];
+            $limit = $limits[$itemId] ?? null;
             $units = $this->rowUnits($row);
 
-            if ($units === 0) {
+            if ($limit === null || $units === 0) {
                 continue;
             }
 
-            $taken = $takenByItem[(int) $row['item_id']] ?? 0;
-
-            if ($taken + $units > $row['quota']) {
+            if (($takenByItem[$itemId] ?? 0) + $units > $limit) {
                 return __('Item ":name" is at full quota (:quota units).', [
                     'name' => $row['name'],
-                    'quota' => $row['quota'],
+                    'quota' => $limit,
                 ]);
             }
         }
@@ -267,18 +273,14 @@ class DealForm extends Component
     }
 
     /**
-     * Units on a wizard row. A missing key means an add-on (1 unit); an
-     * explicit NULL is a shared inclusion that consumes no quota.
+     * Quota units a wizard row consumes: its persisted quantity, where a
+     * shared inclusion (NULL) consumes nothing.
      *
-     * @param  array{quantity?: int|null}  $row
+     * @param  array{quantity?: int|string|null}  $row
      */
     protected function rowUnits(array $row): int
     {
-        if (! array_key_exists('quantity', $row)) {
-            return 1;
-        }
-
-        return $row['quantity'] === null ? 0 : max(0, (int) $row['quantity']);
+        return $this->rowQuantity($row) ?? 0;
     }
 
     /**
@@ -363,17 +365,23 @@ class DealForm extends Component
             return;
         }
 
-        $unit = (float) $row['default_price'];
-
         if ($field === 'quantity' && $row['checked']) {
-            $qty = $value === null || $value === '' ? 1 : max(0, (int) $value);
-            $this->items[$index]['custom_price'] = (string) (int) round($unit * $qty);
+            $units = $value === null || $value === '' ? 1 : max(0, (int) $value);
+            $this->items[$index]['custom_price'] = $this->lineTotal($row['default_price'], $units);
         }
 
         if ($field === 'checked' && $value && $row['custom_price'] === '') {
-            $qty = $row['quantity'] === null ? 1 : max(1, (int) $row['quantity']);
-            $this->items[$index]['custom_price'] = (string) (int) round($unit * $qty);
+            $units = $row['quantity'] === null ? 1 : max(1, (int) $row['quantity']);
+            $this->items[$index]['custom_price'] = $this->lineTotal($row['default_price'], $units);
         }
+    }
+
+    /**
+     * Add-on line price: rate-card unit price × units, rounded to whole IDR.
+     */
+    protected function lineTotal(string $unitPrice, int $units): string
+    {
+        return (string) (int) round((float) $unitPrice * $units);
     }
 
     public function addPaymentTerm(): void
@@ -399,6 +407,13 @@ class DealForm extends Component
             throw $e;
         }
 
+        if (($error = $this->itemSelectionError()) !== null) {
+            $this->addError('items', $error);
+            $this->showFirstErrorStep(['items']);
+
+            return;
+        }
+
         $items = collect($this->items)
             ->filter(fn (array $row): bool => $row['checked'])
             ->values()
@@ -409,20 +424,6 @@ class DealForm extends Component
                 'quantity' => $this->rowQuantity($row),
             ])
             ->all();
-
-        if ($items === []) {
-            $this->addError('items', __('Select at least one item.'));
-            $this->showFirstErrorStep(['items']);
-
-            return;
-        }
-
-        if (($violation = $this->quotaViolation()) !== null) {
-            $this->addError('items', $violation);
-            $this->showFirstErrorStep(['items']);
-
-            return;
-        }
 
         $data = new DealData(
             doctorId: (int) $validated['doctorId'],
@@ -461,15 +462,17 @@ class DealForm extends Component
     }
 
     /**
-     * Wizard step that holds a given validation key.
+     * Wizard step that holds a given validation key (e.g. "items.3.quantity").
      */
     protected function stepForErrorKey(string $key): int
     {
-        return match (true) {
-            Str::startsWith($key, ['doctorId', 'companyName', 'picName', 'picContact']) => 1,
-            Str::startsWith($key, 'paymentTerms') => 3,
-            default => 2, // package, final price, items, assets
-        };
+        foreach (self::STEP_FIELDS as $step => $fields) {
+            if (Str::is($fields, $key)) {
+                return $step;
+            }
+        }
+
+        return 2; // safest default: the busiest step
     }
 
     /**
@@ -494,11 +497,11 @@ class DealForm extends Component
 
     public function render(): View
     {
-        $quota = app(QuotaService::class);
+        $quotaService = app(QuotaService::class);
 
         // Units taken (finalized) keyed by item / package id, excluding this
         // deal — two grouped queries instead of one query per row.
-        $takenByItem = $quota->itemTakenUnitsByItem($this->deal?->id);
+        $takenByItem = $quotaService->itemTakenUnitsByItem($this->deal?->id);
 
         $itemsTaken = collect($this->items)
             ->filter(fn (array $row): bool => ($row['quota'] ?? null) !== null)
@@ -507,9 +510,10 @@ class DealForm extends Component
             ])
             ->all();
 
-        $packages = Package::with('items')->orderBy('name')->get();
+        // The view only needs each tier's name, price and quota.
+        $packages = Package::orderBy('name')->get();
 
-        $takenByPackage = $quota->packageTakenCountsByPackage($this->deal?->id);
+        $takenByPackage = $quotaService->packageTakenCountsByPackage($this->deal?->id);
 
         $packagesTaken = $packages
             ->filter(fn (Package $p): bool => $p->quota !== null)
@@ -567,11 +571,11 @@ class DealForm extends Component
                     'is_addon' => $isAddon,
                     'checked' => $inDeal || ! $isAddon,
                     'quantity' => $quantity,
-                    'custom_price' => $inDeal
-                        ? $dealItemMap[$item->id]['custom_price']
-                        : ($isAddon && $item->default_price !== null
-                            ? (string) (int) round((float) $item->default_price * ($quantity === null ? 1 : $quantity))
-                            : ''),
+                    'custom_price' => match (true) {
+                        $inDeal => $dealItemMap[$item->id]['custom_price'],
+                        $isAddon && $item->default_price !== null => $this->lineTotal((string) $item->default_price, $quantity ?? 1),
+                        default => '',
+                    },
                 ];
             })
             ->all();
@@ -592,14 +596,7 @@ class DealForm extends Component
      */
     protected function rulesForStep(int $step): array
     {
-        $rules = $this->rules();
-
-        return match ($step) {
-            1 => Arr::only($rules, ['doctorId', 'companyName', 'picName', 'picContact']),
-            2 => Arr::only($rules, ['packageId', 'finalPrice', 'items.*.item_id', 'items.*.checked', 'items.*.quantity', 'items.*.custom_price', 'assets', 'assets.*']),
-            3 => Arr::only($rules, ['paymentTerms.*.description', 'paymentTerms.*.due_date', 'paymentTerms.*.amount']),
-            default => [],
-        };
+        return Arr::only($this->rules(), self::STEP_FIELDS[$step] ?? []);
     }
 
     /**
