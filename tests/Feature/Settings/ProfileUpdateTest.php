@@ -57,6 +57,7 @@ class ProfileUpdateTest extends TestCase
 
     public function test_user_can_delete_their_account(): void
     {
+        User::factory()->j4u()->create(); // another admin remains
         $user = User::factory()->create();
 
         $this->actingAs($user);
@@ -71,6 +72,21 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertNull($user->fresh());
         $this->assertFalse(auth()->check());
+    }
+
+    public function test_the_last_administrator_cannot_delete_their_account(): void
+    {
+        $user = User::factory()->j4u()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test('settings.delete-user-form')
+            ->set('password', 'password')
+            ->call('deleteUser')
+            ->assertHasErrors(['password']);
+
+        $this->assertNotNull($user->fresh());
+        $this->assertTrue(auth()->check());
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void

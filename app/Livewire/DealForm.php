@@ -225,6 +225,8 @@ class DealForm extends Component
             }
         }
 
+        $takenByItem = $quota->itemTakenUnitsByItem($this->deal?->id);
+
         foreach ($this->items as $row) {
             if (! $row['checked'] || ($row['quota'] ?? null) === null) {
                 continue;
@@ -236,7 +238,7 @@ class DealForm extends Component
                 continue;
             }
 
-            $taken = $quota->itemTakenUnits((int) $row['item_id'], $this->deal?->id);
+            $taken = $takenByItem[(int) $row['item_id']] ?? 0;
 
             if ($taken + $units > $row['quota']) {
                 return __('Item ":name" is at full quota (:quota units).', [
@@ -414,21 +416,24 @@ class DealForm extends Component
     {
         $quota = app(QuotaService::class);
 
-        // Units taken (finalized) keyed by item / package id, excluding this deal.
+        // Units taken (finalized) keyed by item / package id, excluding this
+        // deal — two grouped queries instead of one query per row.
+        $takenByItem = $quota->itemTakenUnitsByItem($this->deal?->id);
+
         $itemsTaken = collect($this->items)
             ->filter(fn (array $row): bool => ($row['quota'] ?? null) !== null)
             ->mapWithKeys(fn (array $row): array => [
-                $row['item_id'] => $quota->itemTakenUnits((int) $row['item_id'], $this->deal?->id),
+                $row['item_id'] => $takenByItem[(int) $row['item_id']] ?? 0,
             ])
             ->all();
 
         $packages = Package::with('items')->orderBy('name')->get();
 
+        $takenByPackage = $quota->packageTakenCountsByPackage($this->deal?->id);
+
         $packagesTaken = $packages
             ->filter(fn (Package $p): bool => $p->quota !== null)
-            ->mapWithKeys(fn (Package $p): array => [
-                $p->id => $quota->packageTakenCount($p->id, $this->deal?->id),
-            ])
+            ->mapWithKeys(fn (Package $p): array => [$p->id => $takenByPackage[$p->id] ?? 0])
             ->all();
 
         return view('livewire.deal-form', [

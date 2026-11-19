@@ -3,20 +3,28 @@
 namespace App\Actions\Deal;
 
 use App\Models\DealAsset;
+use App\Support\ActivityLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class DeleteDealAssetAction
 {
     /**
-     * Remove the stored file and its record.
+     * Remove the record, log it, and delete the stored file once committed.
      */
     public function execute(DealAsset $asset): void
     {
         DB::transaction(function () use ($asset): void {
-            Storage::disk($asset->disk)->delete($asset->path);
+            $disk = $asset->disk;
+            $path = $asset->path;
 
             $asset->delete();
+
+            ActivityLogger::log($asset->deal_id, 'deal.asset_deleted', [
+                'file' => ['old' => $asset->displayName(), 'new' => null],
+            ]);
+
+            DB::afterCommit(fn () => Storage::disk($disk)->delete($path));
         });
     }
 }

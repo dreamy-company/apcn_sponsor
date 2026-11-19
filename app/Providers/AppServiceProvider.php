@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureUserRole;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Re-apply the route's role check on every Livewire update request
+        // (/livewire/update), not only on the initial page load — so action
+        // methods (save, delete, …) are guarded even without their own check.
+        Livewire::addPersistentMiddleware([EnsureUserRole::class]);
     }
 
     /**

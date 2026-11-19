@@ -8,6 +8,7 @@ use App\Exceptions\DealNotEditableException;
 use App\Models\Deal;
 use App\Models\PaymentTerm;
 use App\Models\Sponsor;
+use App\Support\ActivityLogger;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -39,7 +40,13 @@ class UpdateDealAction
             $sponsor->fill([
                 'pic_name' => $data->picName,
                 'pic_contact' => $data->picContact,
-            ])->save();
+            ]);
+
+            if ($sponsor->exists && ($sponsorChanges = ActivityLogger::changes($sponsor)) !== []) {
+                ActivityLogger::log($deal->id, 'sponsor.updated', $sponsorChanges);
+            }
+
+            $sponsor->save();
 
             $deal->update([
                 'doctor_id' => $data->doctorId,
@@ -53,7 +60,9 @@ class UpdateDealAction
                 Sponsor::whereKey($previousSponsorId)->whereDoesntHave('deals')->delete();
             }
 
+            $itemsBefore = ActivityLogger::dealItemLabels($deal);
             $this->syncItems($deal, $data->items);
+            ActivityLogger::logItemChanges($deal, $itemsBefore);
 
             $this->syncPaymentTerms($deal, $data->paymentTerms);
 

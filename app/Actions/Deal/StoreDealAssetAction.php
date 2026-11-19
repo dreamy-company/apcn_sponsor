@@ -4,6 +4,7 @@ namespace App\Actions\Deal;
 
 use App\Models\Deal;
 use App\Models\DealAsset;
+use App\Support\ActivityLogger;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -22,7 +23,7 @@ class StoreDealAssetAction
 
             $path = $file->storeAs("deal-assets/{$deal->id}", $filename, DealAsset::DISK);
 
-            return $deal->assets()->create([
+            $asset = $deal->assets()->create([
                 'disk' => DealAsset::DISK,
                 'path' => $path,
                 'original_name' => $file->getClientOriginalName(),
@@ -31,6 +32,12 @@ class StoreDealAssetAction
                 'size' => $file->getSize(),
                 'uploaded_by_id' => $uploadedBy,
             ]);
+
+            ActivityLogger::log($deal->id, 'deal.asset_uploaded', [
+                'file' => ['old' => null, 'new' => $asset->displayName()],
+            ]);
+
+            return $asset;
         });
     }
 }

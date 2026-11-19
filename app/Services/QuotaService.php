@@ -35,11 +35,12 @@ class QuotaService
      *
      * @return array<int, int>
      */
-    public function itemTakenUnitsByItem(): array
+    public function itemTakenUnitsByItem(?int $excludeDealId = null): array
     {
         return DB::table('deal_items')
             ->join('deals', 'deals.id', '=', 'deal_items.deal_id')
             ->where('deals.status', DealStatus::Finalized->value)
+            ->when($excludeDealId !== null, fn ($query) => $query->where('deal_items.deal_id', '!=', $excludeDealId))
             ->groupBy('deal_items.item_id')
             ->selectRaw('deal_items.item_id as item_id, SUM(COALESCE(deal_items.quantity, 0)) as units')
             ->pluck('units', 'item_id')
@@ -57,6 +58,24 @@ class QuotaService
             ->when($excludeDealId !== null, fn ($q) => $q->whereKeyNot($excludeDealId))
             ->where('package_id', $packageId)
             ->count();
+    }
+
+    /**
+     * Finalized deals per package id, in one query (for forms and lists).
+     *
+     * @return array<int, int>
+     */
+    public function packageTakenCountsByPackage(?int $excludeDealId = null): array
+    {
+        return Deal::query()
+            ->where('status', DealStatus::Finalized)
+            ->whereNotNull('package_id')
+            ->when($excludeDealId !== null, fn ($q) => $q->whereKeyNot($excludeDealId))
+            ->groupBy('package_id')
+            ->selectRaw('package_id, COUNT(*) as taken')
+            ->pluck('taken', 'package_id')
+            ->map(fn (mixed $taken): int => (int) $taken)
+            ->all();
     }
 
     /**

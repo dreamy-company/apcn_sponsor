@@ -7,6 +7,7 @@ use App\Actions\Deal\DeletePaymentProofAction;
 use App\Actions\Deal\FinalizeDealAction;
 use App\Actions\Deal\MarkMaterialReceivedAction;
 use App\Actions\Deal\MarkPaymentTermPaidAction;
+use App\Actions\Deal\SetMaterialDueDateAction;
 use App\Actions\Deal\StoreDealAssetAction;
 use App\Actions\Deal\UploadPaymentProofAction;
 use App\Enums\MaterialStatus;
@@ -194,6 +195,33 @@ class DealShow extends Component
         app(MarkMaterialReceivedAction::class)->execute($deadline);
 
         $this->deal->refresh();
+    }
+
+    /**
+     * Set or clear a material's due date (FR-20). Empty string clears it.
+     */
+    public function setMaterialDueDate(int $materialDeadlineId, ?string $dueDate = null): void
+    {
+        $this->authorizeJ4u();
+
+        $deadline = MaterialDeadline::findOrFail($materialDeadlineId);
+        abort_unless($deadline->deal_id === $this->deal->id, 403);
+
+        $dueDate = ($dueDate === null || trim($dueDate) === '') ? null : $dueDate;
+
+        $validator = validator(['dueDate' => $dueDate], ['dueDate' => ['nullable', 'date_format:Y-m-d']]);
+
+        if ($validator->fails()) {
+            $this->error(__('Invalid due date.'));
+
+            return;
+        }
+
+        app(SetMaterialDueDateAction::class)->execute($deadline, $dueDate);
+
+        $this->deal->load('materialDeadlines.item', 'activityLogs.user');
+
+        $this->success($dueDate === null ? __('Due date cleared.') : __('Due date saved.'));
     }
 
     public function render(): View

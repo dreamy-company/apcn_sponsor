@@ -6,8 +6,10 @@ use App\DTOs\Deal\DealData;
 use App\Enums\DealStatus;
 use App\Models\Deal;
 use App\Models\Sponsor;
+use App\Support\ActivityLogger;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CreateDealAction
 {
@@ -24,18 +26,39 @@ class CreateDealAction
             $sponsor->fill([
                 'pic_name' => $data->picName,
                 'pic_contact' => $data->picContact,
-            ])->save();
-
-            $deal = Deal::create([
-                'deal_number' => $this->generateDealNumber(),
-                'doctor_id' => $data->doctorId,
-                'sponsor_id' => $sponsor->id,
-                'package_id' => $data->packageId,
-                'final_price' => $data->finalPrice,
-                'status' => DealStatus::Draft,
             ]);
+            $sponsorChanges = $sponsor->exists ? ActivityLogger::changes($sponsor) : [];
+            $sponsor->save();
+
+            // The number is derived from the auto-increment id, which the
+            // database hands out atomically — so two concurrent creates can never
+            // collide. Insert with a unique placeholder, then set the real number;
+            // events are muted for these two writes so the ledger records a
+            // single clean "deal.created" with the final number.
+            $deal = Deal::withoutEvents(function () use ($data, $sponsor): Deal {
+                $deal = Deal::create([
+                    'deal_number' => 'PENDING-'.Str::uuid(),
+                    'doctor_id' => $data->doctorId,
+                    'sponsor_id' => $sponsor->id,
+                    'package_id' => $data->packageId,
+                    'final_price' => $data->finalPrice,
+                    'status' => DealStatus::Draft,
+                ]);
+
+                $deal->update(['deal_number' => $this->dealNumberFor($deal)]);
+
+                return $deal;
+            });
+
+            ActivityLogger::log($deal->id, 'deal.created', $deal->getAttributes());
+
+            // An existing sponsor's PIC refreshed from this deal's form.
+            if ($sponsorChanges !== []) {
+                ActivityLogger::log($deal->id, 'sponsor.updated', $sponsorChanges);
+            }
 
             $this->syncItems($deal, $data->items);
+            ActivityLogger::logItemChanges($deal, []);
 
             foreach ($data->paymentTerms as $term) {
                 $deal->paymentTerms()->create(Arr::only($term, ['description', 'due_date', 'amount']));
@@ -74,10 +97,12 @@ class CreateDealAction
         ])->all();
     }
 
-    protected function generateDealNumber(): string
+    /**
+     * J4U-<year>-NNNN, where NNNN is the deal id (same numbering as before,
+     * minus the max(id)+1 race).
+     */
+    protected function dealNumberFor(Deal $deal): string
     {
-        $next = (Deal::max('id') ?? 0) + 1;
-
-        return 'J4U-'.now()->format('Y').'-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+        return 'J4U-'.now()->format('Y').'-'.str_pad((string) $deal->id, 4, '0', STR_PAD_LEFT);
     }
 }

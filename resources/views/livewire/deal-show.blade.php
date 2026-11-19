@@ -282,7 +282,19 @@
                             <tr wire:key="mat-{{ $deadline->id }}">
                                 <td class="font-semibold">{{ $deadline->material_name }}</td>
                                 <td>{{ $deadline->item?->name ?? '—' }}</td>
-                                <td>{{ $deadline->due_date?->format('d M Y') ?? '—' }}</td>
+                                <td>
+                                    @if (auth()->user()->isJ4u() && $deadline->status === \App\Enums\MaterialStatus::Pending)
+                                        <input
+                                            type="date"
+                                            value="{{ $deadline->due_date?->format('Y-m-d') }}"
+                                            wire:change="setMaterialDueDate({{ $deadline->id }}, $event.target.value)"
+                                            aria-label="{{ __('Due date for :material', ['material' => $deadline->material_name]) }}"
+                                            class="input input-sm w-40"
+                                        />
+                                    @else
+                                        {{ $deadline->due_date?->format('d M Y') ?? '—' }}
+                                    @endif
+                                </td>
                                 <td>
                                     @if (auth()->user()->isJ4u() && $deadline->status === \App\Enums\MaterialStatus::Pending)
                                         <x-button
@@ -321,10 +333,17 @@
                             </div>
                             <div class="text-xs text-base-content/50">{{ $log->created_at->format('d M Y H:i') }}</div>
 
-                            @if (is_array($log->details) && isset($log->details['status']) && is_array($log->details['status']))
-                                <div class="mt-1 text-xs text-base-content/50">
-                                    status: {{ $log->details['status']['old'] }} → {{ $log->details['status']['new'] }}
-                                </div>
+                            @if (is_array($log->details))
+                                @foreach ($log->details as $field => $change)
+                                    @if (is_array($change) && array_key_exists('old', $change) && array_key_exists('new', $change))
+                                        @php
+                                            $fmt = fn ($v) => is_array($v) ? ($v === [] ? '—' : implode(', ', $v)) : (($v === null || $v === '') ? '—' : (string) $v);
+                                        @endphp
+                                        <div class="mt-1 text-xs break-words text-base-content/50">
+                                            {{ str_replace('_', ' ', (string) $field) }}: {{ $fmt($change['old']) }} → {{ $fmt($change['new']) }}
+                                        </div>
+                                    @endif
+                                @endforeach
                             @endif
                         </div>
                     </div>

@@ -5,6 +5,8 @@ namespace App\Actions\Deal;
 use App\Enums\DealStatus;
 use App\Exceptions\QuotaExceededException;
 use App\Models\Deal;
+use App\Models\Item;
+use App\Models\Package;
 use App\Services\QuotaService;
 use Illuminate\Support\Facades\DB;
 
@@ -16,11 +18,25 @@ class FinalizeDealAction
      * Finalize a deal. The DealObserver fires DealFinalized,
      * which generates the material checklist.
      *
+     * Concurrency: the deal, its package and its quota-limited items are
+     * locked (FOR UPDATE) before the quota check, so two deals racing for the
+     * last slot are serialized and only one can take it. Locks are taken in a
+     * fixed order (deal → package → items by id) to avoid deadlocks.
+     *
      * @throws QuotaExceededException when finalizing would exceed a quota.
      */
     public function execute(Deal $deal): Deal
     {
         return DB::transaction(function () use ($deal): Deal {
+            $locked = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
+
+            // Already finalized (double click, second tab): nothing to do.
+            if ($locked->status === DealStatus::Finalized) {
+                return $deal->refresh();
+            }
+
+            $deal->load(['package', 'items']);
+
             $this->assertQuotaAvailable($deal);
 
             $deal->update(['status' => DealStatus::Finalized]);
@@ -35,36 +51,49 @@ class FinalizeDealAction
      */
     protected function assertQuotaAvailable(Deal $deal): void
     {
-        $deal->loadMissing(['package', 'items']);
+        if ($deal->package !== null) {
+            $package = Package::whereKey($deal->package->id)->lockForUpdate()->firstOrFail();
 
-        if ($deal->package !== null && $deal->package->quota !== null) {
-            $taken = $this->quota->packageTakenCount($deal->package->id, $deal->id);
+            if ($package->quota !== null) {
+                $taken = $this->quota->packageTakenCount($package->id, $deal->id);
 
-            if ($taken + 1 > $deal->package->quota) {
-                throw new QuotaExceededException(
-                    __('Package ":name" is at full quota (:quota).', [
-                        'name' => $deal->package->name,
-                        'quota' => $deal->package->quota,
-                    ])
-                );
+                if ($taken + 1 > $package->quota) {
+                    throw new QuotaExceededException(
+                        __('Package ":name" is at full quota (:quota).', [
+                            'name' => $package->name,
+                            'quota' => $package->quota,
+                        ])
+                    );
+                }
             }
         }
 
-        foreach ($deal->items as $item) {
+        // Units requested per quota-limited item. Shared inclusions (NULL
+        // quantity) are not sellable inventory and are skipped.
+        $requested = $deal->items
+            ->mapWithKeys(fn (Item $item): array => [
+                $item->id => (int) ($item->getAttribute('pivot')->quantity ?? 0),
+            ])
+            ->filter(fn (int $units, int $itemId): bool => $units > 0
+                && $deal->items->firstWhere('id', $itemId)?->quota !== null);
+
+        if ($requested->isEmpty()) {
+            return;
+        }
+
+        $items = Item::whereIn('id', $requested->keys())
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($items as $item) {
             if ($item->quota === null) {
-                continue;
-            }
-
-            $units = (int) ($item->pivot->quantity ?? 0);
-
-            // Shared inclusions (NULL quantity) are not sellable inventory.
-            if ($units === 0) {
                 continue;
             }
 
             $taken = $this->quota->itemTakenUnits($item->id, $deal->id);
 
-            if ($taken + $units > $item->quota) {
+            if ($taken + $requested[$item->id] > $item->quota) {
                 throw new QuotaExceededException(
                     __('Item ":name" is at full quota (:quota units).', [
                         'name' => $item->name,
