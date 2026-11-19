@@ -16,18 +16,7 @@
                 </div>
 
                 @if ($doctor && $doctor->publicUrl())
-                    <div>
-                        <label class="fieldset-label mb-1 block text-sm font-semibold">{{ __('Public link') }}</label>
-                        <div class="flex items-stretch rounded-box border border-base-300">
-                            <input type="text" readonly value="{{ $doctor->publicUrl() }}" class="w-full bg-transparent p-3 text-sm outline-none" />
-                            <button type="button" class="cursor-pointer border-s border-base-300 px-3"
-                                    x-data="{ copied: false }"
-                                    @click="navigator.clipboard.writeText('{{ $doctor->publicUrl() }}'); copied = true; setTimeout(() => copied = false, 1500)">
-                                <span x-show="!copied"><x-icon name="o-document-duplicate" class="h-4 w-4" /></span>
-                                <span x-show="copied" x-cloak class="text-success">{{ __('Copied!') }}</span>
-                            </button>
-                        </div>
-                    </div>
+                    <x-copy-field :label="__('Public link')" :value="$doctor->publicUrl()" />
                 @endif
 
                 <div class="flex justify-end gap-3">

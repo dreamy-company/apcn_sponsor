@@ -126,26 +126,14 @@
             </div>
 
             @if (auth()->user()->isJ4u())
-                <form wire:submit="uploadAssets" class="mt-4 space-y-3">
-                    <div class="flex flex-wrap items-end gap-3">
-                        <x-file wire:model="assets" multiple :accept="\App\Models\DealAsset::acceptAttribute()" class="max-w-md grow" :hint="__('Optional. Give each file a name below.')" />
-                        <x-button :label="__('Upload')" icon="o-arrow-up-tray" type="submit" class="btn-primary" spinner="uploadAssets, assets" />
-                    </div>
-
-                    @if (! empty($assets))
-                        <div class="space-y-2 rounded-box border border-base-300 p-3">
-                            <p class="text-xs font-semibold text-base-content/60">{{ __('Name each file (optional)') }}</p>
-                            @foreach ($assets as $i => $file)
-                                <div class="flex items-center gap-3" wire:key="new-asset-{{ $i }}">
-                                    <x-input wire:model="assetNames.{{ $i }}" :placeholder="$file->getClientOriginalName()" class="grow" />
-                                    <span class="shrink-0 text-xs text-base-content/50">{{ $file->getClientOriginalName() }}</span>
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
-
-                    @error('assets.*') <div class="mt-1 text-error">{{ $message }}</div> @enderror
-                </form>
+                <x-asset-uploader
+                    class="mt-4"
+                    model="assets"
+                    names-model="assetNames"
+                    action="uploadAssets"
+                    :files="$assets"
+                    :hint="__('Optional. Give each file a name below.')"
+                />
             @endif
 
             <div class="mt-4 overflow-x-auto">

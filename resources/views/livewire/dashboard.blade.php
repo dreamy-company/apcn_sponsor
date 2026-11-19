@@ -83,33 +83,12 @@
                 </div>
 
                 {{-- Shareable link --}}
-                <div class="mt-4" x-data="{ copied: false }">
-                    <label class="fieldset-label mb-1 block text-xs font-semibold text-base-content/60">{{ __('Report link') }}</label>
-                    <div class="flex items-stretch rounded-box border border-base-300">
-                        <input type="text" readonly value="{{ $reportUrl }}" class="w-full bg-transparent p-3 text-sm outline-none" />
-                        <button type="button" class="flex shrink-0 cursor-pointer items-center gap-1.5 border-s border-base-300 px-4 text-sm font-semibold"
-                                @click="navigator.clipboard.writeText('{{ $reportUrl }}'); copied = true; setTimeout(() => copied = false, 1500)">
-                            <span x-show="!copied" class="flex items-center gap-1.5"><x-icon name="o-document-duplicate" class="h-4 w-4" /> {{ __('Copy link') }}</span>
-                            <span x-show="copied" x-cloak class="flex items-center gap-1.5 text-success"><x-icon name="s-check" class="h-4 w-4" /> {{ __('Copied!') }}</span>
-                        </button>
-                    </div>
-                </div>
+                <x-copy-field class="mt-4" :label="__('Report link')" :value="$reportUrl" :copy-label="__('Copy link')" />
 
                 {{-- Access code --}}
                 <div class="mt-4">
-                    <label class="fieldset-label mb-1 block text-xs font-semibold text-base-content/60">{{ __('Access code') }}</label>
-                    <form wire:submit="saveAccessCode" class="flex flex-wrap items-start gap-2">
-                        <div class="grow">
-                            <div class="flex items-stretch rounded-box border border-base-300" x-data="{ copied: false }">
-                                <input type="text" wire:model="accessCode" class="w-full bg-transparent p-3 text-sm outline-none" placeholder="APCN2027" />
-                                <button type="button" class="flex shrink-0 cursor-pointer items-center gap-1.5 border-s border-base-300 px-4 text-sm font-semibold"
-                                        @click="navigator.clipboard.writeText($el.previousElementSibling.value); copied = true; setTimeout(() => copied = false, 1500)">
-                                    <span x-show="!copied"><x-icon name="o-document-duplicate" class="h-4 w-4" /></span>
-                                    <span x-show="copied" x-cloak class="text-success"><x-icon name="s-check" class="h-4 w-4" /></span>
-                                </button>
-                            </div>
-                            @error('accessCode') <div class="mt-1 text-xs text-error">{{ $message }}</div> @enderror
-                        </div>
+                    <form wire:submit="saveAccessCode" class="flex flex-wrap items-end gap-2">
+                        <x-copy-field class="grow" :label="__('Access code')" wire:model="accessCode" :placeholder="__('Enter a new code')" />
                         <x-button :label="__('Save code')" type="submit" icon="o-check" class="btn-primary btn-sm h-12" spinner="saveAccessCode" />
                     </form>
                     <p class="mt-1.5 text-xs text-base-content/40">{{ __('This code unlocks both the report and the per-doctor links. Share it with report recipients.') }}</p>

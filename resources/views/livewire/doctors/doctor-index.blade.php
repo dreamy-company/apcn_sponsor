@@ -48,15 +48,7 @@
                                 <td>{{ $doctor->phone ?? '—' }}</td>
                                 <td>{{ $doctor->deals_count }}</td>
                                 <td>
-                                    <div x-data="{ copied: false }" class="flex items-center gap-2">
-                                        <button type="button"
-                                                class="btn btn-soft btn-primary btn-xs"
-                                                @click="navigator.clipboard.writeText('{{ $doctor->publicUrl() }}'); copied = true; setTimeout(() => copied = false, 1500)">
-                                            <x-icon name="o-link" class="h-3.5 w-3.5" />
-                                            <span x-show="!copied">{{ __('Copy link') }}</span>
-                                            <span x-show="copied" x-cloak>{{ __('Copied!') }}</span>
-                                        </button>
-                                    </div>
+                                    <x-copy-field :value="$doctor->publicUrl()" :copy-label="__('Copy link')" button-only />
                                 </td>
                                 <td>
                                     <div class="flex gap-1">

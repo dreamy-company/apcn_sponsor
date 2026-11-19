@@ -1,24 +1,10 @@
 <section class="w-full">
     @if (! $unlocked)
         {{-- Access-code gate --}}
-        <div class="mx-auto max-w-md">
-            <x-card>
-                <div class="text-center">
-                    <div class="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
-                        <x-icon name="o-lock-closed" class="size-6" />
-                    </div>
-                    <h1 class="text-xl font-extrabold tracking-tight">{{ __('Enter access code') }}</h1>
-                    <p class="mt-1 text-base-content/60">
-                        {{ __('Enter the access code to view :name\'s sponsorship deals.', ['name' => $doctor->name]) }}
-                    </p>
-                </div>
-
-                <form wire:submit="unlock" class="mt-5 space-y-4">
-                    <x-input wire:model="code" :label="__('Access code')" icon="o-key" autofocus />
-                    <x-button :label="__('View deals')" type="submit" class="btn-primary w-full" spinner="unlock" />
-                </form>
-            </x-card>
-        </div>
+        <x-access-code-gate
+            :description="__('Enter the access code to view :name\'s sponsorship deals.', ['name' => $doctor->name])"
+            :button-label="__('View deals')"
+        />
     @else
         <div class="space-y-6">
             <div class="bg-gradient-brand rounded-box p-6 text-white shadow-soft-lg">

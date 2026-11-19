@@ -101,26 +101,17 @@
                                     <x-button :label="__('Download all')" icon="o-arrow-down-tray" wire:click="downloadAll({{ $deal->id }})" spinner="downloadAll({{ $deal->id }})" class="btn-outline btn-xs" />
                                 @endif
                             </div>
-
-                            @if (auth()->user()->isJ4u())
-                                <form wire:submit="uploadAssets({{ $deal->id }})" class="flex flex-wrap items-end gap-2">
-                                    <x-file wire:model="dealAssets.{{ $deal->id }}" multiple :accept="\App\Models\DealAsset::acceptAttribute()" class="max-w-xs" />
-                                    <x-button :label="__('Upload')" icon="o-arrow-up-tray" type="submit" class="btn-primary btn-sm" spinner="uploadAssets({{ $deal->id }}), dealAssets.{{ $deal->id }}" />
-                                </form>
-                            @endif
                         </div>
-                        @error("dealAssets.{$deal->id}.*") <div class="mt-1 text-error">{{ $message }}</div> @enderror
 
-                        @if (! empty($dealAssets[$deal->id]))
-                            <div class="mt-3 space-y-2 rounded-box border border-base-300 p-3">
-                                <p class="text-xs font-semibold text-base-content/60">{{ __('Name each file (optional)') }}</p>
-                                @foreach ($dealAssets[$deal->id] as $i => $file)
-                                    <div class="flex items-center gap-3" wire:key="new-asset-{{ $deal->id }}-{{ $i }}">
-                                        <x-input wire:model="dealAssetNames.{{ $deal->id }}.{{ $i }}" :placeholder="$file->getClientOriginalName()" class="grow" />
-                                        <span class="shrink-0 text-xs text-base-content/50">{{ $file->getClientOriginalName() }}</span>
-                                    </div>
-                                @endforeach
-                            </div>
+                        @if (auth()->user()->isJ4u())
+                            <x-asset-uploader
+                                class="mt-3"
+                                :model="'dealAssets.'.$deal->id"
+                                :names-model="'dealAssetNames.'.$deal->id"
+                                :action="'uploadAssets('.$deal->id.')'"
+                                :files="$dealAssets[$deal->id] ?? []"
+                                compact
+                            />
                         @endif
 
                         <div class="mt-3 space-y-1">
