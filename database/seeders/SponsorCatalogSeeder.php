@@ -8,13 +8,14 @@ use App\Models\Package;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeds the APCN 2027 sponsorship catalog from the "Sponsorship Visual &
- * Technical Guideline v2.1, October 2026" (companion to the Sponsorship
- * Prospectus). Idempotent: re-running updates rows in place and re-syncs the
+ * Seeds the APCN 2027 sponsorship catalog from the doctor-approved
+ * "Sponsorship Visual & Technical Guideline" (APCN2027_Catalog_V3016, October
+ * 2026 edition, companion to the Sponsorship Prospectus). Idempotent: re-running updates rows in place and re-syncs the
  * tier composition, so it can be used to sync a live database.
  *
- * Prices are unchanged from the 15 Sept costing sheet (the guideline does not
- * publish prices and defers to the Prospectus for them).
+ * Package prices match the guideline's Package Pricing table (IDR reference
+ * price). Add-on prices are unchanged from the 15 Sept costing sheet (the
+ * guideline defers to the Prospectus for them).
  *
  * `packages.quota` = max sponsors in the tier.
  * `package_item.quantity` = units of the deliverable included in the tier
@@ -31,6 +32,12 @@ use Illuminate\Database\Seeder;
  *     sponsors can include it.
  *   - T-Banner is attached as a shared inclusion, so the 30 points are not
  *     consumed by every tier sponsor.
+ *   - Email Banner — Whole Event is a shared inclusion in Gold (9 sponsors), so
+ *     its 4 add-on slots are not consumed by the tier.
+ *
+ * Items that are not in the approved guideline are retired: deleted when no
+ * deal uses them, otherwise kept (with a warning) so no deal loses its items —
+ * deal_items cascade on item delete.
  */
 class SponsorCatalogSeeder extends Seeder
 {
@@ -59,6 +66,51 @@ class SponsorCatalogSeeder extends Seeder
                     ->all()
             );
         }
+
+        $this->retireObsoleteItems();
+    }
+
+    /**
+     * Delete catalog items the guideline no longer offers, unless a deal still
+     * references them (deleting would cascade into that deal's items).
+     */
+    protected function retireObsoleteItems(): void
+    {
+        $items = Item::query()
+            ->whereIn('name', $this->retiredItems())
+            ->withCount(['deals', 'materialDeadlines'])
+            ->get();
+
+        foreach ($items as $item) {
+            if ($item->deals_count > 0 || $item->material_deadlines_count > 0) {
+                $this->command?->warn("Kept retired item \"{$item->name}\": still used by {$item->deals_count} deal(s).");
+
+                continue;
+            }
+
+            $item->delete();
+        }
+    }
+
+    /**
+     * Items from earlier catalog versions that the approved guideline does not
+     * offer. Industry Symposium is tier-only (Diamond/Platinum) and "not offered
+     * to other tiers or as an add-on" (guideline p. 16).
+     *
+     * @return list<string>
+     */
+    protected function retiredItems(): array
+    {
+        return [
+            'Industry Symposium — Mangupura Hall (1,500 pax)',
+            'Industry Symposium — Nusantara 1&2 / Jakarta AB (500 pax)',
+            'Industry Symposium — Auditorium Hall 4 (500 pax)',
+            'Industry Symposium — Local Sponsor (Special Rate, Non-Lunch)',
+            'Satellite Symposium (20–30 min)',
+            'Opening & Closing Slide Logo',
+            'E-Pocket Program',
+            'Email Banner (per blast)',
+        ];
     }
 
     /**
@@ -73,15 +125,9 @@ class SponsorCatalogSeeder extends Seeder
 
             // --- Scientific program ------------------------------------------
             ['name' => 'Industry Symposium — Lunch Slot (Day 1 or Day 2)', 'type' => 'symposium', 'sharing' => ItemSharing::Sole, 'quota' => 8, 'default_price' => null, 'requires_material' => true],
-            ['name' => 'Industry Symposium — Mangupura Hall (1,500 pax)', 'type' => 'symposium', 'sharing' => ItemSharing::Sole, 'quota' => 3, 'default_price' => 995_500_000, 'requires_material' => true],
-            ['name' => 'Industry Symposium — Nusantara 1&2 / Jakarta AB (500 pax)', 'type' => 'symposium', 'sharing' => ItemSharing::Sole, 'quota' => 6, 'default_price' => 895_950_000, 'requires_material' => true],
-            ['name' => 'Industry Symposium — Auditorium Hall 4 (500 pax)', 'type' => 'symposium', 'sharing' => ItemSharing::Sole, 'quota' => 3, 'default_price' => 895_950_000, 'requires_material' => true],
-            ['name' => 'Satellite Symposium (20–30 min)', 'type' => 'symposium', 'sharing' => ItemSharing::Sole, 'quota' => 12, 'default_price' => 543_000_000, 'requires_material' => true],
             ['name' => 'Spotlight Session — Exhibition Gallery (20–30 min)', 'type' => 'symposium', 'sharing' => ItemSharing::Sole, 'quota' => null, 'default_price' => 271_500_000, 'requires_material' => true],
             ['name' => 'Interventional Workshop (Full Day, per room)', 'type' => 'symposium', 'sharing' => ItemSharing::Co, 'quota' => 3, 'default_price' => 1_086_000_000, 'requires_material' => true],
             ['name' => 'Pre-Congress Sponsorship (per full day / room)', 'type' => 'symposium', 'sharing' => ItemSharing::Sole, 'quota' => 4, 'default_price' => 905_000_000, 'requires_material' => true],
-            // Domestic-sponsor rate: a fixed IDR price, explicitly not converted from USD.
-            ['name' => 'Industry Symposium — Local Sponsor (Special Rate, Non-Lunch)', 'type' => 'symposium', 'sharing' => ItemSharing::Sole, 'quota' => null, 'default_price' => 200_000_000, 'requires_material' => true],
 
             // --- Naming rights & hospitality ---------------------------------
             ['name' => 'Gala Dinner Naming Rights', 'type' => 'naming', 'sharing' => ItemSharing::Co, 'quota' => 3, 'default_price' => 1_176_500_000, 'requires_material' => true],
@@ -91,6 +137,7 @@ class SponsorCatalogSeeder extends Seeder
             ['name' => 'Travel Grant Naming Sponsorship (per 3 pax)', 'type' => 'naming', 'sharing' => ItemSharing::Co, 'quota' => null, 'default_price' => 72_400_000, 'requires_material' => false],
             ['name' => 'Meeting Room — Private Networking Room (per room)', 'type' => 'facility', 'sharing' => ItemSharing::Sole, 'quota' => 4, 'default_price' => 271_500_000, 'requires_material' => false],
             ['name' => 'Faculty Lounge / VIP Room Branding', 'type' => 'branding', 'sharing' => ItemSharing::Co, 'quota' => 4, 'default_price' => 497_750_000, 'requires_material' => true],
+            ['name' => 'Coffee Break Zone Logo', 'type' => 'branding', 'sharing' => ItemSharing::Co, 'quota' => null, 'default_price' => null, 'requires_material' => true],
             ['name' => 'Doctor Lounge Branding', 'type' => 'branding', 'sharing' => ItemSharing::Co, 'quota' => 3, 'default_price' => 271_500_000, 'requires_material' => true],
 
             // --- Physical branding -------------------------------------------
@@ -105,9 +152,7 @@ class SponsorCatalogSeeder extends Seeder
             ['name' => 'Hanging Banner (per flag, 2-sided)', 'type' => 'branding', 'sharing' => ItemSharing::Co, 'quota' => null, 'default_price' => 90_500_000, 'requires_material' => true],
             ['name' => 'LED Screen Lower Branding (2m × 9m)', 'type' => 'branding', 'sharing' => ItemSharing::Co, 'quota' => 9, 'default_price' => 181_000_000, 'requires_material' => true],
             ['name' => 'LED Screen Pillar (shared / rotating)', 'type' => 'branding', 'sharing' => ItemSharing::Co, 'quota' => null, 'default_price' => 181_000_000, 'requires_material' => true],
-            ['name' => 'Opening & Closing Slide Logo', 'type' => 'branding', 'sharing' => ItemSharing::Co, 'quota' => null, 'default_price' => 90_500_000, 'requires_material' => true],
             ['name' => 'Logo on E-Poster Touch Screen (per TV unit)', 'type' => 'branding', 'sharing' => ItemSharing::Sole, 'quota' => 10, 'default_price' => 325_800_000, 'requires_material' => true],
-            ['name' => 'E-Pocket Program', 'type' => 'branding', 'sharing' => ItemSharing::Co, 'quota' => null, 'default_price' => 271_500_000, 'requires_material' => true],
 
             // --- Digital -------------------------------------------------------
             ['name' => 'Homepage Banner (Flagship)', 'type' => 'digital', 'sharing' => ItemSharing::Rotating, 'quota' => 4, 'default_price' => 452_500_000, 'requires_material' => true],
@@ -117,14 +162,13 @@ class SponsorCatalogSeeder extends Seeder
             ['name' => 'Mobile App Banner (Full)', 'type' => 'digital', 'sharing' => ItemSharing::Rotating, 'quota' => 4, 'default_price' => 271_500_000, 'requires_material' => true],
             ['name' => 'Mobile App Sponsorship (Logo)', 'type' => 'digital', 'sharing' => ItemSharing::Rotating, 'quota' => 7, 'default_price' => 271_500_000, 'requires_material' => true],
             ['name' => 'Push Notification (App, per notification)', 'type' => 'digital', 'sharing' => ItemSharing::Sole, 'quota' => null, 'default_price' => 135_750_000, 'requires_material' => true],
-            ['name' => 'Email Banner (per blast)', 'type' => 'digital', 'sharing' => ItemSharing::Co, 'quota' => null, 'default_price' => 72_400_000, 'requires_material' => true],
             ['name' => 'Email Banner — Whole Event', 'type' => 'digital', 'sharing' => ItemSharing::Co, 'quota' => 4, 'default_price' => 362_000_000, 'requires_material' => true],
             ['name' => 'Social Media Sponsor Package', 'type' => 'digital', 'sharing' => ItemSharing::Co, 'quota' => null, 'default_price' => 325_800_000, 'requires_material' => true],
         ];
     }
 
     /**
-     * The seven tiers per the October 2026 guideline. `quota` is Max Sponsors;
+     * The seven tiers per the approved guideline (V3016). `quota` is Max Sponsors;
      * item values are the units included in the tier (NULL = shared).
      *
      * @return array<string, array{price: int, quota: int, items: array<string, int|null>}>
@@ -138,7 +182,7 @@ class SponsorCatalogSeeder extends Seeder
 
         return [
             'Diamond' => ['price' => 2_353_000_000, 'quota' => 4, 'items' => [
-                $booth => 8,
+                $booth => 5,
                 $reg => 15,
                 $symposium => 1,
                 'Delegate Bag Sponsorship' => 1,
@@ -151,7 +195,7 @@ class SponsorCatalogSeeder extends Seeder
                 $tbanner => null,
             ]],
             'Platinum' => ['price' => 1_810_000_000, 'quota' => 4, 'items' => [
-                $booth => 6,
+                $booth => 4,
                 $reg => 12,
                 $symposium => 1,
                 'Meeting Room — Private Networking Room (per room)' => 1,
@@ -161,7 +205,7 @@ class SponsorCatalogSeeder extends Seeder
                 $tbanner => null,
             ]],
             'White Gold' => ['price' => 1_448_000_000, 'quota' => 3, 'items' => [
-                $booth => 4,
+                $booth => 3,
                 $reg => 10,
                 'Spotlight Session — Exhibition Gallery (20–30 min)' => 1,
                 'Doctor Lounge Branding' => 1,
@@ -169,14 +213,16 @@ class SponsorCatalogSeeder extends Seeder
                 'Push Notification (App, per notification)' => 1,
                 'Scientific Landing Page Website' => 1,
                 'Logo on Welcome Gate' => 1,
+                'Coffee Break Zone Logo' => 1,
                 $tbanner => null,
             ]],
             'Gold' => ['price' => 1_086_000_000, 'quota' => 9, 'items' => [
                 $booth => 2,
-                $reg => 7,
-                'Spotlight Session — Exhibition Gallery (20–30 min)' => 2,
-                'Email Banner — Whole Event' => 1,
+                $reg => 8,
+                'Spotlight Session — Exhibition Gallery (20–30 min)' => 1,
+                'Email Banner — Whole Event' => null,
                 'LED Screen Lower Branding (2m × 9m)' => 1,
+                'Coffee Break Zone Logo' => 1,
                 $tbanner => null,
             ]],
             'Silver' => ['price' => 724_000_000, 'quota' => 7, 'items' => [

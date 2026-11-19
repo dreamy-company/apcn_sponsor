@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ItemSharing;
 use App\Livewire\Catalog\CatalogPackageShow;
+use App\Models\Deal;
 use App\Models\Item;
 use App\Models\Package;
 use App\Models\User;
@@ -13,8 +14,8 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Locks the seeded catalog to the Sponsorship Visual & Technical Guideline
- * v2.1 (October 2026).
+ * Locks the seeded catalog to the doctor-approved Sponsorship Visual &
+ * Technical Guideline (APCN2027_Catalog_V3016).
  */
 class CatalogGuidelineTest extends TestCase
 {
@@ -58,14 +59,18 @@ class CatalogGuidelineTest extends TestCase
     {
         $diamond = $this->package('Diamond');
 
-        $this->assertSame(8, $this->quantity($diamond, 'Booth 3x3m'));
+        $this->assertSame(5, $this->quantity($diamond, 'Booth 3x3m'));
         $this->assertSame(15, $this->quantity($diamond, 'Complimentary Registration (per pax)'));
-        $this->assertSame(8, $diamond->boothUnits());
-        $this->assertSame(72, $diamond->areaM2());
+        $this->assertSame(5, $diamond->boothUnits());
+        $this->assertSame(45, $diamond->areaM2());
         $this->assertSame(15, $diamond->compRegistrations());
 
-        $this->assertSame(6, $this->quantity($this->package('Platinum'), 'Booth 3x3m'));
+        $this->assertSame(4, $this->quantity($this->package('Platinum'), 'Booth 3x3m'));
         $this->assertSame(12, $this->quantity($this->package('Platinum'), 'Complimentary Registration (per pax)'));
+        $this->assertSame(3, $this->quantity($this->package('White Gold'), 'Booth 3x3m'));
+        $this->assertSame(10, $this->quantity($this->package('White Gold'), 'Complimentary Registration (per pax)'));
+        $this->assertSame(2, $this->quantity($this->package('Gold'), 'Booth 3x3m'));
+        $this->assertSame(8, $this->quantity($this->package('Gold'), 'Complimentary Registration (per pax)'));
         $this->assertSame(1, $this->quantity($this->package('Supporting'), 'Booth 3x3m'));
         $this->assertSame(2, $this->quantity($this->package('Supporting'), 'Complimentary Registration (per pax)'));
     }
@@ -102,23 +107,69 @@ class CatalogGuidelineTest extends TestCase
         }
     }
 
-    public function test_gold_gets_two_spotlight_sessions(): void
+    public function test_gold_gets_one_spotlight_session(): void
     {
-        $this->assertSame(2, $this->quantity($this->package('Gold'), 'Spotlight Session — Exhibition Gallery (20–30 min)'));
+        $this->assertSame(1, $this->quantity($this->package('Gold'), 'Spotlight Session — Exhibition Gallery (20–30 min)'));
     }
 
-    public function test_satellite_and_slide_logo_are_not_part_of_any_tier(): void
+    public function test_coffee_break_zone_logo_is_only_in_white_gold_and_gold(): void
     {
-        foreach (Package::with('items')->get() as $package) {
-            $this->assertFalse(
-                $this->hasItem($package, 'Satellite Symposium (20–30 min)'),
-                "{$package->name} must not include Satellite Symposium."
-            );
-            $this->assertFalse(
-                $this->hasItem($package, 'Opening & Closing Slide Logo'),
-                "{$package->name} must not include the opening/closing slide logo."
-            );
+        $logo = 'Coffee Break Zone Logo';
+
+        $this->assertTrue($this->hasItem($this->package('White Gold'), $logo));
+        $this->assertTrue($this->hasItem($this->package('Gold'), $logo));
+        $this->assertNull($this->item($logo)->default_price, 'Tier-only inclusion, not sold as an add-on.');
+
+        foreach (['Diamond', 'Platinum', 'Silver', 'Bronze', 'Supporting'] as $tier) {
+            $this->assertFalse($this->hasItem($this->package($tier), $logo), "{$tier} must not include the coffee break zone logo.");
         }
+    }
+
+    public function test_package_prices_match_the_guideline(): void
+    {
+        $expected = [
+            'Diamond' => 2_353_000_000, 'Platinum' => 1_810_000_000, 'White Gold' => 1_448_000_000,
+            'Gold' => 1_086_000_000, 'Silver' => 724_000_000, 'Bronze' => 452_500_000, 'Supporting' => 235_300_000,
+        ];
+
+        foreach ($expected as $tier => $price) {
+            $this->assertEquals($price, $this->package($tier)->default_price, "{$tier} price");
+        }
+    }
+
+    public function test_items_outside_the_guideline_are_not_in_the_catalog(): void
+    {
+        foreach ([
+            'Industry Symposium — Mangupura Hall (1,500 pax)',
+            'Industry Symposium — Nusantara 1&2 / Jakarta AB (500 pax)',
+            'Industry Symposium — Auditorium Hall 4 (500 pax)',
+            'Industry Symposium — Local Sponsor (Special Rate, Non-Lunch)',
+            'Satellite Symposium (20–30 min)',
+            'Opening & Closing Slide Logo',
+            'E-Pocket Program',
+            'Email Banner (per blast)',
+        ] as $name) {
+            $this->assertFalse(Item::where('name', $name)->exists(), "{$name} must not be seeded.");
+        }
+    }
+
+    public function test_reseeding_retires_unused_obsolete_items_but_keeps_ones_used_by_deals(): void
+    {
+        $unused = Item::factory()->create(['name' => 'Satellite Symposium (20–30 min)']);
+        $used = Item::factory()->create(['name' => 'E-Pocket Program']);
+        Deal::factory()->create()->items()->attach($used->id, ['is_addon' => true]);
+
+        $this->seed(SponsorCatalogSeeder::class);
+
+        $this->assertModelMissing($unused);
+        $this->assertModelExists($used);
+        $this->assertSame(1, $used->deals()->count());
+    }
+
+    public function test_gold_email_banner_is_a_shared_inclusion(): void
+    {
+        $this->assertNull($this->quantity($this->package('Gold'), 'Email Banner — Whole Event'));
+        $this->assertSame(4, $this->item('Email Banner — Whole Event')->quota);
     }
 
     public function test_seeder_is_idempotent(): void
@@ -130,7 +181,7 @@ class CatalogGuidelineTest extends TestCase
 
         $this->assertSame($itemCount, Item::count());
         $this->assertSame($packageCount, Package::count());
-        $this->assertSame(8, $this->quantity($this->package('Diamond'), 'Booth 3x3m'));
+        $this->assertSame(5, $this->quantity($this->package('Diamond'), 'Booth 3x3m'));
         $this->assertSame(4, Package::where('name', 'Diamond')->value('quota'));
     }
 
@@ -141,7 +192,7 @@ class CatalogGuidelineTest extends TestCase
         Livewire::test(CatalogPackageShow::class, ['package' => $this->package('Diamond')])
             ->assertOk()
             ->assertSee('Booth 3x3m')
-            ->assertSee('72 m²');
+            ->assertSee('45 m²');
     }
 
     private function package(string $name): Package
