@@ -89,6 +89,10 @@ class DealForm extends Component
 
     public string $newPicPhone = '';
 
+    public bool $showCompanyModal = false;
+
+    public string $newCompanyName = '';
+
     public ?int $packageId = null;
 
     public string $finalPrice = '';
@@ -251,6 +255,37 @@ class DealForm extends Component
         $this->picContact = $pic->phone;
         $this->showPicModal = false;
         $this->reset('newPicName', 'newPicPhone');
+    }
+
+    /**
+     * Open the "add company" modal without leaving the deal wizard.
+     */
+    public function openCompanyModal(): void
+    {
+        $this->resetValidation(['newCompanyName']);
+        $this->newCompanyName = '';
+        $this->showCompanyModal = true;
+    }
+
+    public function closeCompanyModal(): void
+    {
+        $this->showCompanyModal = false;
+        $this->resetValidation(['newCompanyName']);
+    }
+
+    /**
+     * Set a new company name from the modal and select it in the dropdown.
+     */
+    public function createCompany(): void
+    {
+        $validated = $this->validate([
+            'newCompanyName' => ['required', 'string', 'max:255'],
+        ]);
+
+        $this->companyName = trim($validated['newCompanyName']);
+        $this->updatedCompanyName();
+        $this->showCompanyModal = false;
+        $this->reset('newCompanyName');
     }
 
     /**
@@ -801,6 +836,14 @@ class DealForm extends Component
             ->mapWithKeys(fn (Package $p): array => [$p->id => $takenByPackage[$p->id] ?? 0])
             ->all();
 
+        $sponsorNames = $this->currentStep === 1
+            ? Sponsor::orderBy('company_name')->pluck('company_name')
+            : collect();
+
+        if ($this->currentStep === 1 && $this->companyName !== '' && ! $sponsorNames->contains($this->companyName)) {
+            $sponsorNames = $sponsorNames->push($this->companyName)->sort()->values();
+        }
+
         return view('livewire.deal-form', [
             'packages' => $packages,
             'doctors' => User::where('role', UserRole::Doctor->value)->orderBy('name')->get(),
@@ -808,9 +851,10 @@ class DealForm extends Component
                 'id' => $pic->id,
                 'name' => $pic->name.' — '.ContactInfo::display($pic->phone),
             ]),
-            'sponsorNames' => $this->currentStep === 1
-                ? Sponsor::orderBy('company_name')->pluck('company_name')
-                : collect(),
+            'sponsorOptions' => $sponsorNames->map(fn (string $name): array => [
+                'id' => $name,
+                'name' => $name,
+            ])->values(),
             'itemsTaken' => $itemsTaken,
             'packagesTaken' => $packagesTaken,
             'priceBreakdown' => $this->priceBreakdown(),

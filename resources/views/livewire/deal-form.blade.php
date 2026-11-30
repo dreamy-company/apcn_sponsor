@@ -95,22 +95,25 @@
                                 />
                             </div>
                             <div>
-                                <x-input
+                                <x-select
                                     :label="__('Company Name')"
-                                    wire:model.blur="companyName"
+                                    wire:model.live="companyName"
                                     required
-                                    list="sponsor-options"
-                                    autocomplete="off"
-                                    placeholder="PT Contoh Sejahtera"
+                                    :options="$sponsorOptions"
+                                    option-value="id"
+                                    option-label="name"
+                                    :placeholder="__('Select company...')"
                                     :hint="$matchedSponsor !== null
                                         ? __('Existing sponsor: :name — this deal will be filed under it.', ['name' => $matchedSponsor])
-                                        : __('Pick an existing sponsor from the suggestions, or type a new company.')"
+                                        : null"
                                 />
-                                <datalist id="sponsor-options">
-                                    @foreach ($sponsorNames as $sponsorName)
-                                        <option value="{{ $sponsorName }}"></option>
-                                    @endforeach
-                                </datalist>
+                                <x-button
+                                    type="button"
+                                    icon="o-plus"
+                                    :label="__('Add new company')"
+                                    class="btn-outline btn-sm mt-2"
+                                    wire:click="openCompanyModal"
+                                />
                             </div>
                             <div class="sm:col-span-2">
                                 <x-select
@@ -610,6 +613,26 @@
         <div class="mt-6 flex justify-end gap-2">
             <x-button :label="__('Cancel')" type="button" class="btn-ghost" wire:click="closePicModal" />
             <x-button :label="__('Create PIC')" type="button" class="btn-primary" wire:click="createPic" spinner="createPic" />
+        </div>
+    </x-modal>
+
+    {{-- Add company without leaving the wizard --}}
+    <x-modal
+        wire:model="showCompanyModal"
+        x-on:close="$wire.closeCompanyModal()"
+        :title="__('New Company')"
+        box-class="max-w-md"
+    >
+        <div class="space-y-4">
+            <p class="text-sm text-base-content/60">
+                {{ __('Enter the sponsor company name. It will be saved when the deal is created.') }}
+            </p>
+            <x-input :label="__('Company Name')" wire:model="newCompanyName" placeholder="PT Contoh Sejahtera" required />
+        </div>
+
+        <div class="mt-6 flex justify-end gap-2">
+            <x-button :label="__('Cancel')" type="button" class="btn-ghost" wire:click="closeCompanyModal" />
+            <x-button :label="__('Add Company')" type="button" class="btn-primary" wire:click="createCompany" spinner="createCompany" />
         </div>
     </x-modal>
 </section>
