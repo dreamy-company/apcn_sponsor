@@ -1,4 +1,4 @@
-<section class="w-full">
+<section class="w-full" x-data="{ showSaveConfirm: false }">
     @php
         $steps = [
             1 => ['label' => __('Initiation'), 'desc' => __('Doctor & sponsor')],
@@ -301,15 +301,41 @@
                                 </div>
                             </div>
 
-                            <div>
+                            <div class="space-y-3">
                                 <x-file
-                                    wire:model="assets"
+                                    wire:model="assetUploads"
                                     multiple
                                     :accept="\App\Models\DealAsset::acceptAttribute()"
                                     :label="__('Assets (optional)')"
-                                    :hint="__('Contracts, artwork, etc. Max 50MB each. You can also add these later on the sponsor page.')"
+                                    :hint="__('Contracts, artwork, etc. Max 50MB each. Select one or multiple files — you can add more batches before saving.')"
                                 />
                                 @error('assets.*') <div class="mt-1 text-error">{{ $message }}</div> @enderror
+                                @error('assetUploads.*') <div class="mt-1 text-error">{{ $message }}</div> @enderror
+
+                                @if ($assets !== [])
+                                    <div class="space-y-2 rounded-box border border-base-300 p-3">
+                                        <div class="text-xs font-semibold text-base-content/60">
+                                            {{ trans_choice(':count file ready to upload|:count files ready to upload', count($assets), ['count' => count($assets)]) }}
+                                        </div>
+                                        <ul class="divide-y divide-base-200">
+                                            @foreach ($assets as $i => $file)
+                                                <li wire:key="queued-asset-{{ $i }}" class="flex items-center justify-between gap-3 py-1.5 text-sm">
+                                                    <div class="min-w-0">
+                                                        <div class="truncate font-medium">{{ $file->getClientOriginalName() }}</div>
+                                                        <div class="text-xs text-base-content/50">{{ number_format($file->getSize() / 1024, 1) }} KB</div>
+                                                    </div>
+                                                    <x-button
+                                                        type="button"
+                                                        icon="o-x-mark"
+                                                        class="btn-ghost btn-xs btn-square text-error"
+                                                        wire:click="removeAsset({{ $i }})"
+                                                        :aria-label="__('Remove :file', ['file' => $file->getClientOriginalName()])"
+                                                    />
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -568,7 +594,14 @@
                         @if ($currentStep < 4)
                             <x-button :label="__('Next').': '.$steps[$currentStep + 1]['label']" icon-right="o-arrow-right" type="button" wire:click="nextStep" class="btn-primary" spinner="nextStep" />
                         @else
-                            <x-button :label="$deal ? __('Save Changes') : __('Create Deal')" type="submit" class="btn-primary" spinner="save, assets" />
+                            <x-button
+                                :label="$deal ? __('Save Changes') : __('Create Deal')"
+                                type="button"
+                                class="btn-primary"
+                                x-on:click="showSaveConfirm = true"
+                                spinner="save, assets, assetUploads"
+                                data-test="open-save-confirm"
+                            />
                         @endif
                     </div>
                 </form>
@@ -646,4 +679,75 @@
             <x-button :label="__('Add Company')" type="button" class="btn-primary" wire:click="createCompany" spinner="createCompany" />
         </div>
     </x-modal>
+
+    {{-- Confirmation modal before creating/saving deal on Step 4 --}}
+    <dialog class="modal" :class="{ 'modal-open': showSaveConfirm }" x-on:keydown.escape.window="showSaveConfirm = false" data-test="save-confirm-modal">
+        <div class="modal-box max-w-lg">
+            <h3 class="text-lg font-extrabold">
+                {{ $deal ? __('Confirm Save Changes') : __('Confirm Create Deal') }}
+            </h3>
+            <p class="mt-1 text-sm text-base-content/60">
+                {{ __('Please review these key details before saving the deal as a draft.') }}
+            </p>
+
+            <div class="mt-4 space-y-2 rounded-box bg-base-200 p-4 text-sm">
+                <div class="flex justify-between gap-4">
+                    <span class="text-base-content/60">{{ __('Doctor') }}</span>
+                    <span class="font-semibold text-end">{{ $selectedDoctor?->name ?? '—' }}</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-base-content/60">{{ __('Company') }}</span>
+                    <span class="font-semibold text-end">{{ $companyName ?: '—' }}</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-base-content/60">{{ __('PIC') }}</span>
+                    <span class="font-semibold text-end">
+                        {{ $picName ?: '—' }}{{ $picContact !== '' ? ' · '.\App\Support\ContactInfo::display($picContact) : '' }}
+                    </span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-base-content/60">{{ __('Package') }}</span>
+                    <span class="font-semibold text-end">{{ $selectedPackage?->name ?? __('Custom') }} ({{ $checkedItems->count() }} {{ __('items') }})</span>
+                </div>
+                <div class="flex justify-between gap-4 border-t border-base-300 pt-2">
+                    <span class="text-base-content/60">{{ __('Final Price') }}</span>
+                    <span class="font-extrabold tabular-nums">Rp {{ number_format((float) ($finalPrice ?: 0), 0, ',', '.') }}</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-base-content/60">{{ __('Payment Terms') }}</span>
+                    <span class="font-semibold tabular-nums">{{ count($paymentTerms) }} {{ __('terms') }} · Rp {{ number_format($termsTotal, 0, ',', '.') }}</span>
+                </div>
+            </div>
+
+            @if (\App\Support\PaymentTermMath::rupiah($finalPrice) !== $priceBreakdown['total'] || $termsTotal != (float) ($finalPrice ?: 0))
+                <div role="alert" class="alert alert-warning alert-soft mt-3 px-3 py-2 text-xs">
+                    <x-icon name="o-exclamation-triangle" class="size-4 shrink-0" />
+                    <div class="space-y-0.5">
+                        @if (\App\Support\PaymentTermMath::rupiah($finalPrice) !== $priceBreakdown['total'])
+                            <div>{{ __('Final price differs from calculated total (:total).', ['total' => $rupiah($priceBreakdown['total'])]) }}</div>
+                        @endif
+                        @if ($termsTotal != (float) ($finalPrice ?: 0))
+                            <div>{{ __('Payment terms total differs from final price.') }}</div>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
+            <div class="modal-action">
+                <x-button :label="__('Cancel')" type="button" class="btn-ghost" x-on:click="showSaveConfirm = false" />
+                <x-button
+                    :label="$deal ? __('Confirm & Save Changes') : __('Confirm & Create Deal')"
+                    type="button"
+                    class="btn-primary"
+                    wire:click="save"
+                    x-on:click="showSaveConfirm = false"
+                    spinner="save, assets, assetUploads"
+                    data-test="confirm-save-deal"
+                />
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button type="button" x-on:click="showSaveConfirm = false">close</button>
+        </form>
+    </dialog>
 </section>

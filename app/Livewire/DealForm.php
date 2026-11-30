@@ -32,6 +32,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -59,6 +60,7 @@ class DealForm extends Component
     public ?Deal $deal = null;
 
     /** Current wizard step (1 Initiation · 2 Package & Items · 3 Payment Terms · 4 Summary). */
+    #[Url(as: 'step', except: 1)]
     public int $currentStep = 1;
 
     /** Furthest step reached — visited steps are clickable in the stepper. */
@@ -118,6 +120,9 @@ class DealForm extends Component
     /** @var array<int, TemporaryUploadedFile> */
     public array $assets = [];
 
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $assetUploads = [];
+
     public function mount(?Deal $deal = null): void
     {
         abort_unless(auth()->user()->isJ4u(), 403);
@@ -126,6 +131,8 @@ class DealForm extends Component
         abort_if($deal !== null && $deal->status !== DealStatus::Draft, 403);
 
         $this->deal = $deal;
+        $this->currentStep = max(1, min($this->currentStep, self::TOTAL_STEPS));
+        $this->maxVisited = max($this->maxVisited, $this->currentStep);
 
         if ($deal === null) {
             $this->paymentTerms = [$this->emptyTerm()];
@@ -702,6 +709,23 @@ class DealForm extends Component
         $this->paymentTerms = array_values($this->paymentTerms);
     }
 
+    public function updatedAssetUploads(): void
+    {
+        foreach ($this->assetUploads as $file) {
+            if ($file instanceof TemporaryUploadedFile) {
+                $this->assets[] = $file;
+            }
+        }
+
+        $this->assetUploads = [];
+    }
+
+    public function removeAsset(int $index): void
+    {
+        unset($this->assets[$index]);
+        $this->assets = array_values($this->assets);
+    }
+
     public function save(): void
     {
         $this->syncSelectedPic();
@@ -771,8 +795,14 @@ class DealForm extends Component
             app(StoreDealAssetAction::class)->execute($deal, $file, $uploaderId);
         }
 
+        $message = $this->deal
+            ? __('Deal :number updated.', ['number' => $deal->deal_number])
+            : __('Deal :number created.', ['number' => $deal->deal_number]);
+
+        session()->flash('deal_saved', $message);
+
         $this->success(
-            $this->deal ? __('Deal updated.') : __('Deal created.'),
+            $message,
             redirectTo: route('deals.show', $deal),
         );
     }

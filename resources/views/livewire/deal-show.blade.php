@@ -1,5 +1,15 @@
 <section class="w-full">
     <div class="space-y-6">
+        @if (session('deal_saved'))
+            <div x-data="{ show: true }" x-show="show" role="alert" class="alert alert-success alert-soft" data-test="deal-saved-alert">
+                <x-icon name="o-check-circle" class="size-5 shrink-0" />
+                <span class="font-medium">{{ session('deal_saved') }}</span>
+                <button type="button" class="btn btn-ghost btn-xs btn-square ms-auto" x-on:click="show = false" aria-label="{{ __('Close') }}">
+                    <x-icon name="o-x-mark" class="size-4" />
+                </button>
+            </div>
+        @endif
+
         {{-- Header --}}
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-3">
