@@ -271,23 +271,31 @@
 
                                     @php($priceGap = \App\Support\PaymentTermMath::rupiah($finalPrice) - $priceBreakdown['total'])
                                     @if ($finalPriceManual)
-                                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-                                            <span class="text-xs text-base-content/60">
-                                                @if ($priceGap < 0)
-                                                    {{ __('Final price is :amount below the calculated total.', ['amount' => $rupiah(-$priceGap)]) }}
-                                                @elseif ($priceGap > 0)
-                                                    {{ __('Final price is :amount above the calculated total.', ['amount' => $rupiah($priceGap)]) }}
-                                                @endif
-                                            </span>
-                                            <x-button
-                                                :label="__('Use calculated total')"
-                                                icon="o-arrow-path"
-                                                type="button"
-                                                wire:click="useCalculatedPrice"
-                                                spinner="useCalculatedPrice"
-                                                class="btn-ghost btn-xs"
-                                                data-test="use-calculated-price"
-                                            />
+                                        <div class="mt-3 space-y-2">
+                                            @if ($priceGap !== 0)
+                                                <div role="alert" class="alert alert-warning alert-soft px-3 py-2 text-xs" data-test="custom-price-mismatch">
+                                                    <x-icon name="o-exclamation-triangle" class="size-4 shrink-0" />
+                                                    <span>
+                                                        <span class="font-semibold">{{ __('Custom price does not match the calculated total.') }}</span>
+                                                        @if ($priceGap < 0)
+                                                            {{ __('Final price is :amount below the calculated total.', ['amount' => $rupiah(-$priceGap)]) }}
+                                                        @else
+                                                            {{ __('Final price is :amount above the calculated total.', ['amount' => $rupiah($priceGap)]) }}
+                                                        @endif
+                                                    </span>
+                                                </div>
+                                            @endif
+                                            <div class="flex justify-end">
+                                                <x-button
+                                                    :label="__('Use calculated total')"
+                                                    icon="o-arrow-path"
+                                                    type="button"
+                                                    wire:click="useCalculatedPrice"
+                                                    spinner="useCalculatedPrice"
+                                                    class="btn-ghost btn-xs"
+                                                    data-test="use-calculated-price"
+                                                />
+                                            </div>
                                         </div>
                                     @endif
                                 </div>
@@ -497,6 +505,9 @@
                                 <div class="rounded-box bg-base-200 p-4">
                                     <div class="eyebrow text-base-content/50">{{ __('Final Price') }}</div>
                                     <div class="mt-1 text-xl font-extrabold">Rp {{ number_format((float) ($finalPrice ?: 0), 0, ',', '.') }}</div>
+                                    @if (\App\Support\PaymentTermMath::rupiah($finalPrice) !== $priceBreakdown['total'])
+                                        <div class="mt-0.5 text-xs text-warning">{{ __('differs from calculated total (:total)', ['total' => $rupiah($priceBreakdown['total'])]) }}</div>
+                                    @endif
                                 </div>
                                 <div class="rounded-box bg-base-200 p-4">
                                     <div class="eyebrow text-base-content/50">{{ __('Items selected') }}</div>
