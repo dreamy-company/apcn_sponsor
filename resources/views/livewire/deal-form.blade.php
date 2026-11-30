@@ -32,9 +32,9 @@
         </div>
 
         <div class="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-            {{-- Left: vertical stepper --}}
+            {{-- Left: vertical stepper on desktop, 2-col compact grid on mobile/tablet --}}
             <x-card class="h-fit lg:sticky lg:top-24">
-                <ul class="space-y-1">
+                <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:block lg:space-y-1">
                     @foreach ($steps as $n => $step)
                         <li>
                             <button type="button"
@@ -160,7 +160,7 @@
 
                             <div>
                                 <label class="fieldset-label mb-2 block text-sm font-semibold">{{ __('Items') }}</label>
-                                <div class="grid gap-2 sm:grid-cols-2">
+                                <div class="grid gap-3 xl:grid-cols-2">
                                     @forelse ($items as $index => $item)
                                         @php
                                             $itemQuota = $item['quota'] ?? null;
@@ -169,7 +169,7 @@
                                             $blocked = $full && ! $item['checked'];
                                         @endphp
                                         <div wire:key="deal-item-{{ $item['item_id'] }}" @class([
-                                            'flex items-start justify-between gap-3 rounded-box border p-3 transition',
+                                            'flex flex-col gap-3 rounded-box border p-3 transition sm:flex-row sm:items-center sm:justify-between',
                                             'opacity-60' => $blocked,
                                             'border-primary bg-primary-soft' => $item['checked'],
                                             'border-base-300 hover:border-primary/40' => ! $item['checked'] && ! $blocked,
@@ -179,11 +179,11 @@
                                             <label @class(['flex grow items-start gap-3', 'cursor-pointer' => ! $blocked, 'cursor-not-allowed' => $blocked])>
                                                 <input
                                                     type="checkbox"
-                                                    class="checkbox mt-0.5"
+                                                    class="checkbox mt-0.5 shrink-0"
                                                     wire:model.live="items.{{ $index }}.checked"
                                                     @disabled($blocked)
                                                 />
-                                                <div>
+                                                <div class="min-w-0">
                                                     <div class="text-sm font-semibold">{{ $item['name'] }}</div>
                                                     <div class="flex flex-wrap items-center gap-1.5 text-xs text-base-content/50">
                                                         <span>{{ $item['is_addon'] ? __('Add-on') : __('Package item') }}</span>
@@ -195,7 +195,7 @@
                                                     </div>
                                                 </div>
                                             </label>
-                                            <div class="flex items-center gap-2">
+                                            <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
                                                 <x-input
                                                     wire:model.live="items.{{ $index }}.quantity"
                                                     class="w-20"
@@ -207,7 +207,7 @@
                                                 @if ($item['is_addon'])
                                                     <x-money-input
                                                         wire:model="items.{{ $index }}.custom_price"
-                                                        class="w-36"
+                                                        class="min-w-0 flex-1 sm:w-36 sm:flex-none"
                                                         :placeholder="__('Price')"
                                                         :aria-label="__('Price for :item', ['item' => $item['name']])"
                                                     />
@@ -347,7 +347,7 @@
                                 <h2 class="text-lg font-extrabold">{{ __('Payment Terms') }}</h2>
                                 <p class="mt-1 text-sm text-base-content/60">{{ __('Break the deal into payment milestones — enter each as an amount or as a % of the final price.') }}</p>
                             </div>
-                            <div class="flex gap-1">
+                            <div class="flex flex-wrap gap-1">
                                 <x-button
                                     :label="__('Split evenly')"
                                     icon="o-scale"
@@ -584,7 +584,7 @@
                     </div>
 
                     {{-- Footer navigation --}}
-                    <div class="mt-6 flex items-center justify-between border-t border-base-300 pt-4">
+                    <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-4">
                         @if ($currentStep > 1)
                             <x-button :label="__('Back').': '.$steps[$currentStep - 1]['label']" icon="o-arrow-left" type="button" wire:click="previousStep" class="btn-ghost" />
                         @else

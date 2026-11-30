@@ -47,12 +47,18 @@
             </aside>
 
             {{-- RIGHT: form panel --}}
-            <main class="relative flex items-center justify-center bg-base-100 p-6 sm:p-10">
-                <div class="absolute right-6 top-6">
+            <main class="relative flex flex-col items-center justify-center bg-base-100 p-6 pt-16 sm:p-10">
+                <div class="absolute right-4 top-4 sm:right-6 sm:top-6">
                     <x-theme-toggle class="text-base-content/60" />
                 </div>
 
                 <div class="w-full max-w-sm">
+                    <div class="mb-6 flex items-center gap-3 lg:hidden">
+                        <div class="inline-flex rounded-box bg-brand-deep px-3 py-2">
+                            <x-app-logo class="h-8 w-auto" />
+                        </div>
+                    </div>
+
                     {{ $slot }}
                 </div>
             </main>

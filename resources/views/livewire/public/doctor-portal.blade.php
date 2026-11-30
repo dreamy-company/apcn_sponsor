@@ -15,17 +15,17 @@
 
             @forelse ($deals as $deal)
                 <details class="collapse-arrow card collapse bg-base-100">
-                    <summary class="collapse-title">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
+                    <summary class="collapse-title pe-10">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                            <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="font-extrabold">{{ $deal->sponsor->company_name }}</span>
                                     <x-tier-badge :package="$deal->package" />
                                 </div>
                                 <div class="text-xs text-base-content/50">{{ $deal->deal_number }}</div>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <span class="font-semibold">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-semibold tabular-nums">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</span>
                                 <span class="badge badge-soft {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">
                                     {{ $deal->status->label() }}
                                 </span>

@@ -15,9 +15,9 @@
                     <h2 class="text-lg font-extrabold">{{ __('Public access code') }}</h2>
                     <p class="mt-1 text-sm text-base-content/60">{{ __('A single code doctors enter to open any shared link.') }}</p>
                 </div>
-                <form wire:submit="saveAccessCode" class="flex items-end gap-2">
-                    <x-input wire:model="accessCode" :label="__('Code')" icon="o-key" class="w-48" />
-                    <x-button :label="__('Save')" type="submit" class="btn-primary" spinner="saveAccessCode" />
+                <form wire:submit="saveAccessCode" class="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <x-input wire:model="accessCode" :label="__('Code')" icon="o-key" class="w-full sm:w-48" />
+                    <x-button :label="__('Save')" type="submit" class="btn-primary w-full sm:w-auto" spinner="saveAccessCode" />
                 </form>
             </div>
         </x-card>
@@ -28,10 +28,40 @@
                 :aria-label="__('Search')"
                 icon="o-magnifying-glass"
                 :placeholder="__('Search doctors...')"
-                class="max-w-sm"
+                class="w-full sm:max-w-sm"
             />
 
-            <div class="mt-4 overflow-x-auto">
+            {{-- Mobile card list --}}
+            <div class="mt-4 divide-y divide-base-300 md:hidden">
+                @forelse ($doctors as $doctor)
+                    <div wire:key="mobile-doc-{{ $doctor->id }}" class="space-y-2 py-3 first:pt-0 last:pb-0">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-bold">{{ $doctor->name }}</div>
+                                <div class="text-xs text-base-content/60">{{ \App\Support\ContactInfo::display($doctor->phone) ?: '—' }}</div>
+                            </div>
+                            <div class="flex shrink-0 gap-1">
+                                <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('doctors.edit', $doctor)" class="btn-ghost btn-sm btn-square" />
+                                <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                    icon="o-trash"
+                                    wire:click="delete({{ $doctor->id }})"
+                                    wire:confirm="{{ __('Delete this doctor?') }}"
+                                    class="btn-ghost btn-sm btn-square text-error"
+                                />
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
+                            <span class="text-xs text-base-content/60">{{ $doctor->deals_count }} {{ __('Deals') }}</span>
+                            <x-copy-field :value="$doctor->publicUrl()" :copy-label="__('Copy link')" button-only />
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-6 text-center text-sm text-base-content/50">{{ __('No doctors yet.') }}</div>
+                @endforelse
+            </div>
+
+            {{-- Desktop table --}}
+            <div class="mt-4 hidden overflow-x-auto md:block">
                 <table class="table">
                     <thead>
                         <tr>

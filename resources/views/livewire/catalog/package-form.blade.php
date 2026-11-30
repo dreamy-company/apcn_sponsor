@@ -24,7 +24,7 @@
 
                     <div class="space-y-2">
                         @forelse ($items as $item)
-                            <div wire:key="package-item-{{ $item->id }}" class="flex items-center gap-3 rounded-box border border-base-300 p-3">
+                            <div wire:key="package-item-{{ $item->id }}" class="flex flex-col gap-2 rounded-box border border-base-300 p-3 sm:flex-row sm:items-center sm:gap-3">
                                 <div class="grow">
                                     <x-checkbox
                                         :label="$item->name"
@@ -37,7 +37,7 @@
                                     wire:model="itemQuantities.{{ $item->id }}"
                                     type="number"
                                     min="0"
-                                    class="w-24"
+                                    class="w-full sm:w-24"
                                     :placeholder="__('shared')"
                                     :aria-label="__('Quantity for :item', ['item' => $item->name])"
                                 />

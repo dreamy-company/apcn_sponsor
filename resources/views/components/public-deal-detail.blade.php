@@ -12,18 +12,18 @@
     <div class="grid gap-4 sm:grid-cols-3">
         <div class="rounded-box bg-base-200 p-4">
             <div class="eyebrow text-base-content/50">{{ __('Final Price') }}</div>
-            <div class="mt-1 text-xl font-extrabold">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</div>
+            <div class="mt-1 break-words text-lg font-extrabold sm:text-xl">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</div>
         </div>
         <div class="rounded-box bg-base-200 p-4">
             <div class="eyebrow text-base-content/50">{{ __('Payments') }}</div>
-            <div class="mt-1 text-xl font-extrabold">
+            <div class="mt-1 break-words text-lg font-extrabold sm:text-xl">
                 Rp {{ number_format($totalPaid, 0, ',', '.') }}
                 <span class="text-sm font-normal text-base-content/50">/ Rp {{ number_format($totalTerms, 0, ',', '.') }}</span>
             </div>
         </div>
         <div class="rounded-box bg-base-200 p-4">
             <div class="eyebrow text-base-content/50">{{ __('Materials') }}</div>
-            <div class="mt-1 text-xl font-extrabold">{{ $materialReceived }} <span class="text-sm font-normal text-base-content/50">/ {{ $materialCount }}</span></div>
+            <div class="mt-1 text-lg font-extrabold sm:text-xl">{{ $materialReceived }} <span class="text-sm font-normal text-base-content/50">/ {{ $materialCount }}</span></div>
         </div>
     </div>
 

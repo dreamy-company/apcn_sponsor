@@ -14,10 +14,43 @@
                 :aria-label="__('Search')"
                 icon="o-magnifying-glass"
                 :placeholder="__('Search administrators...')"
-                class="max-w-sm"
+                class="w-full sm:max-w-sm"
             />
 
-            <div class="mt-4 overflow-x-auto">
+            {{-- Mobile card list --}}
+            <div class="mt-4 divide-y divide-base-300 md:hidden">
+                @forelse ($users as $user)
+                    <div wire:key="mobile-user-{{ $user->id }}" class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="avatar avatar-placeholder shrink-0">
+                                <span class="w-8 rounded-full bg-primary text-primary-content">
+                                    <span class="text-xs font-bold">{{ $user->initials() }}</span>
+                                </span>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="truncate font-semibold">{{ $user->name }}</div>
+                                <div class="truncate text-xs text-base-content/60">{{ $user->email }}</div>
+                            </div>
+                        </div>
+                        <div class="flex shrink-0 gap-1">
+                            <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('users.edit', $user)" class="btn-ghost btn-sm btn-square" />
+                            @if ($user->id !== auth()->id())
+                                <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                    icon="o-trash"
+                                    wire:click="delete({{ $user->id }})"
+                                    wire:confirm="{{ __('Delete this administrator?') }}"
+                                    class="btn-ghost btn-sm btn-square text-error"
+                                />
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-6 text-center text-sm text-base-content/50">{{ __('No administrators yet.') }}</div>
+                @endforelse
+            </div>
+
+            {{-- Desktop table --}}
+            <div class="mt-4 hidden overflow-x-auto md:block">
                 <table class="table">
                     <thead>
                         <tr>

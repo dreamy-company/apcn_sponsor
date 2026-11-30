@@ -9,7 +9,39 @@
         </div>
 
         <x-card>
-            <div class="overflow-x-auto">
+            {{-- Mobile card list --}}
+            <div class="divide-y divide-base-300 md:hidden">
+                @forelse ($packages as $package)
+                    <div wire:key="mobile-pkg-{{ $package->id }}" class="space-y-2 py-3 first:pt-0 last:pb-0">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <a href="{{ route('catalog.packages.show', $package) }}" class="link link-primary font-bold" wire:navigate>{{ $package->name }}</a>
+                                <div class="text-sm font-semibold tabular-nums">Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</div>
+                            </div>
+                            <div class="flex shrink-0 gap-1">
+                                <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.packages.edit', $package)" class="btn-ghost btn-sm btn-square" />
+                                <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                    icon="o-trash"
+                                    wire:click="delete({{ $package->id }})"
+                                    wire:confirm="{{ __('Delete this package?') }}"
+                                    class="btn-ghost btn-sm btn-square text-error"
+                                />
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/60">
+                            <span>{{ $package->items_count }} {{ __('items') }}</span>
+                            <span class="badge badge-soft badge-sm {{ $package->quota !== null && $package->taken_count >= $package->quota ? 'badge-error' : 'badge-ghost' }}">
+                                {{ __('Quota') }}: {{ $package->taken_count }} / {{ $package->quota ?? '∞' }}
+                            </span>
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-6 text-center text-sm text-base-content/50">{{ __('No packages yet.') }}</div>
+                @endforelse
+            </div>
+
+            {{-- Desktop table --}}
+            <div class="hidden overflow-x-auto md:block">
                 <table class="table">
                     <thead>
                         <tr>

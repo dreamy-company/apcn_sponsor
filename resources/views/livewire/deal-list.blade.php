@@ -14,14 +14,14 @@
             <div class="flex flex-col gap-3 sm:flex-row">
                 <x-input
                     wire:model.live.debounce.300ms="search"
-                :aria-label="__('Search')"
+                    :aria-label="__('Search')"
                     icon="o-magnifying-glass"
                     :placeholder="__('Search sponsor...')"
-                    class="max-w-sm"
+                    class="w-full sm:max-w-sm"
                 />
                 <x-select
                     wire:model.live="status"
-                    class="w-48"
+                    class="w-full sm:w-48"
                     :options="collect($statuses)->map(fn ($s) => ['id' => $s->value, 'name' => $s->label()])"
                     option-value="id"
                     option-label="name"
@@ -29,7 +29,32 @@
                 />
             </div>
 
-            <div class="mt-4 overflow-x-auto">
+            {{-- Mobile card list --}}
+            <div class="mt-4 divide-y divide-base-300 md:hidden">
+                @forelse ($deals as $deal)
+                    <div wire:key="mobile-deal-{{ $deal->id }}" class="space-y-2 py-3 first:pt-0 last:pb-0">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <a href="{{ route('deals.show', $deal) }}" wire:navigate class="link link-primary font-bold">{{ $deal->deal_number }}</a>
+                                <div class="truncate font-semibold">{{ $deal->sponsor->company_name }}</div>
+                                <div class="text-xs text-base-content/60">{{ $deal->doctor->name }}</div>
+                            </div>
+                            <span class="badge badge-soft shrink-0 {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">
+                                {{ $deal->status->label() }}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <x-tier-badge :package="$deal->package" />
+                            <span class="font-bold tabular-nums">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</span>
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-6 text-center text-sm text-base-content/50">{{ __('No deals found.') }}</div>
+                @endforelse
+            </div>
+
+            {{-- Desktop table --}}
+            <div class="mt-4 hidden overflow-x-auto md:block">
                 <table class="table">
                     <thead>
                         <tr>
@@ -43,7 +68,7 @@
                     </thead>
                     <tbody>
                         @forelse ($deals as $deal)
-                            <tr wire:key="{{ $deal->id }}">
+                            <tr wire:key="table-deal-{{ $deal->id }}">
                                 <td class="font-semibold">
                                     <a href="{{ route('deals.show', $deal) }}" wire:navigate class="link link-primary">{{ $deal->deal_number }}</a>
                                 </td>

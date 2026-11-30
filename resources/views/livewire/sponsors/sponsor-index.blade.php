@@ -13,10 +13,47 @@
                 :aria-label="__('Search')"
                 icon="o-magnifying-glass"
                 :placeholder="__('Search sponsors...')"
-                class="max-w-sm"
+                class="w-full sm:max-w-sm"
             />
 
-            <div class="mt-4 overflow-x-auto">
+            {{-- Mobile card list --}}
+            <div class="mt-4 divide-y divide-base-300 md:hidden">
+                @forelse ($sponsors as $sponsor)
+                    <div wire:key="mobile-sponsor-{{ $sponsor->id }}" class="space-y-2 py-3 first:pt-0 last:pb-0">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <a href="{{ route('sponsors.show', $sponsor) }}" class="link link-primary font-bold" wire:navigate>{{ $sponsor->company_name }}</a>
+                                <div class="text-xs text-base-content/60">
+                                    {{ $sponsor->pic_name }} · {{ \App\Support\ContactInfo::display($sponsor->pic_contact) }}
+                                </div>
+                            </div>
+                            <div class="flex shrink-0 gap-1">
+                                <x-button :tooltip="__('View')" :aria-label="__('View')" icon="o-eye" :link="route('sponsors.show', $sponsor)" class="btn-ghost btn-sm btn-square" />
+                                @if ($sponsor->deals_count === 0)
+                                    <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                        icon="o-trash"
+                                        wire:click="delete({{ $sponsor->id }})"
+                                        wire:confirm="{{ __('Delete this sponsor?') }}"
+                                        class="btn-ghost btn-sm btn-square text-error"
+                                    />
+                                @endif
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <div class="flex items-center gap-2">
+                                <x-tier-badge :package="$sponsor->topPackage()" />
+                                <span class="text-xs text-base-content/60">{{ $sponsor->deals_count }} {{ __('Deals') }}</span>
+                            </div>
+                            <span class="font-bold tabular-nums">Rp {{ number_format((float) $sponsor->deals_sum_final_price, 0, ',', '.') }}</span>
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-6 text-center text-sm text-base-content/50">{{ __('No sponsors yet.') }}</div>
+                @endforelse
+            </div>
+
+            {{-- Desktop table --}}
+            <div class="mt-4 hidden overflow-x-auto md:block">
                 <table class="table">
                     <thead>
                         <tr>

@@ -17,19 +17,19 @@
 ])
 
 <form wire:submit="{{ $action }}" {{ $attributes->class(['space-y-3']) }}>
-    <div class="flex flex-wrap items-end gap-3">
+    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <x-file
             wire:model="{{ $model }}"
             multiple
             :accept="\App\Models\DealAsset::acceptAttribute()"
             :hint="$hint"
-            :class="$compact ? 'max-w-xs grow' : 'max-w-md grow'"
+            :class="$compact ? 'w-full sm:max-w-xs sm:grow' : 'w-full sm:max-w-md sm:grow'"
         />
         <x-button
             :label="__('Upload')"
             icon="o-arrow-up-tray"
             type="submit"
-            :class="$compact ? 'btn-primary btn-sm' : 'btn-primary'"
+            :class="$compact ? 'btn-primary btn-sm w-full sm:w-auto' : 'btn-primary w-full sm:w-auto'"
             :spinner="$action.', '.$model"
         />
     </div>
@@ -38,14 +38,14 @@
         <div class="space-y-2 rounded-box border border-base-300 p-3">
             <p class="text-xs font-semibold text-base-content/60">{{ __('Name each file (optional)') }}</p>
             @foreach ($files as $i => $file)
-                <div class="flex items-center gap-3" wire:key="{{ $model }}-name-{{ $i }}">
+                <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3" wire:key="{{ $model }}-name-{{ $i }}">
                     <x-input
                         wire:model="{{ $namesModel }}.{{ $i }}"
                         :placeholder="$file->getClientOriginalName()"
                         :aria-label="__('Name for :file', ['file' => $file->getClientOriginalName()])"
-                        class="grow"
+                        class="w-full sm:grow"
                     />
-                    <span class="shrink-0 text-xs text-base-content/50">{{ $file->getClientOriginalName() }}</span>
+                    <span class="truncate text-xs text-base-content/50 sm:max-w-[14rem] sm:shrink-0">{{ $file->getClientOriginalName() }}</span>
                 </div>
             @endforeach
         </div>

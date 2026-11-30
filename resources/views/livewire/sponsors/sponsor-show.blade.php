@@ -22,7 +22,7 @@
             </x-card>
             <x-card>
                 <h3 class="eyebrow text-base-content/50">{{ __('Total Value') }}</h3>
-                <div class="mt-2 text-2xl font-extrabold">Rp {{ number_format((float) $totalValue, 0, ',', '.') }}</div>
+                <div class="mt-2 break-words text-xl font-extrabold sm:text-2xl">Rp {{ number_format((float) $totalValue, 0, ',', '.') }}</div>
             </x-card>
             <x-card>
                 <h3 class="eyebrow text-base-content/50">{{ __('Items Taken') }}</h3>
@@ -38,7 +38,31 @@
         <x-card>
             <h2 class="text-lg font-extrabold">{{ __('Deals') }}</h2>
 
-            <div class="mt-4 overflow-x-auto">
+            {{-- Mobile card list --}}
+            <div class="mt-4 divide-y divide-base-300 md:hidden">
+                @forelse ($deals as $deal)
+                    <div wire:key="mobile-deal-{{ $deal->id }}" class="space-y-2 py-3 first:pt-0 last:pb-0">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <a href="{{ route('deals.show', $deal) }}" class="link link-primary font-bold" wire:navigate>{{ $deal->deal_number }}</a>
+                                <div class="text-xs text-base-content/60">{{ $deal->doctor?->name ?? '—' }}</div>
+                            </div>
+                            <span class="badge badge-soft shrink-0 {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">
+                                {{ $deal->status->label() }}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <x-tier-badge :package="$deal->package" />
+                            <span class="font-bold tabular-nums">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</span>
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-4 text-center text-sm text-base-content/50">{{ __('No deals yet.') }}</div>
+                @endforelse
+            </div>
+
+            {{-- Desktop table --}}
+            <div class="mt-4 hidden overflow-x-auto md:block">
                 <table class="table">
                     <thead>
                         <tr>
@@ -116,9 +140,9 @@
 
                         <div class="mt-3 space-y-1">
                             @forelse ($deal->assets as $asset)
-                                <div wire:key="asset-{{ $asset->id }}" class="flex items-center justify-between gap-3 rounded-box bg-base-200 px-3 py-2">
+                                <div wire:key="asset-{{ $asset->id }}" class="flex flex-col gap-2 rounded-box bg-base-200 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                                     <button type="button" wire:click="downloadAsset({{ $asset->id }})" class="link link-primary truncate text-start text-sm font-semibold">{{ $asset->displayName() }}</button>
-                                    <div class="flex shrink-0 items-center gap-2">
+                                    <div class="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
                                         <span class="text-xs text-base-content/50">{{ $asset->humanSize() }}</span>
                                         <x-button :tooltip="__('Download')" :aria-label="__('Download')" icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-xs btn-square" />
                                         @if (auth()->user()->isJ4u())

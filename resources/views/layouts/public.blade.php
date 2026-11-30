@@ -5,9 +5,9 @@
     </head>
     <body class="min-h-screen bg-base-200 font-sans antialiased">
         <header class="apcn-topbar">
-            <div class="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-                <x-app-logo class="h-9 w-auto" />
-                <span class="eyebrow text-white/70">{{ __('Sponsorship Portal') }}</span>
+            <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
+                <x-app-logo class="h-8 w-auto shrink-0 sm:h-9" />
+                <span class="eyebrow truncate text-white/70">{{ __('Sponsorship Portal') }}</span>
             </div>
         </header>
 

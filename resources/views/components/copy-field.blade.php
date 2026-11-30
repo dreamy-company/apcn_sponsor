@@ -72,7 +72,7 @@
         <button
             type="button"
             x-on:click="copy()"
-            class="flex shrink-0 cursor-pointer items-center gap-1.5 border-s border-base-300 px-4 text-sm font-semibold"
+            class="flex shrink-0 cursor-pointer items-center gap-1.5 border-s border-base-300 px-3 text-sm font-semibold sm:px-4"
             aria-label="{{ $copyLabel ?? __('Copy') }}{{ $label ? ': '.$label : '' }}"
         >
             <span x-show="!copied" class="flex items-center gap-1.5">
