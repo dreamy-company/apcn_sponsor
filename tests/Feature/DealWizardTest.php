@@ -8,6 +8,7 @@ use App\Livewire\DealForm;
 use App\Models\Deal;
 use App\Models\Item;
 use App\Models\Package;
+use App\Models\Pic;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -148,5 +149,72 @@ class DealWizardTest extends TestCase
             ->assertSet('showDoctorModal', true);
 
         $this->assertSame(0, User::doctors()->count());
+    }
+
+    public function test_j4u_can_create_a_pic_from_the_wizard(): void
+    {
+        $this->actingAs(User::factory()->j4u()->create());
+
+        $component = Livewire::test(DealForm::class)
+            ->call('openPicModal')
+            ->assertSet('showPicModal', true)
+            ->set('newPicName', 'Budi PIC')
+            ->set('newPicPhone', '+62 812 3456 7890')
+            ->call('createPic')
+            ->assertSet('showPicModal', false)
+            ->assertSee('Budi PIC');
+
+        $pic = Pic::where('name', 'Budi PIC')->firstOrFail();
+
+        $this->assertSame('+6281234567890', $pic->phone, 'Stored normalized.');
+        $component->assertSet('picId', $pic->id)
+            ->assertSet('picName', 'Budi PIC')
+            ->assertSet('picContact', '+6281234567890');
+    }
+
+    public function test_new_pic_requires_a_name_and_phone(): void
+    {
+        $this->actingAs(User::factory()->j4u()->create());
+
+        Livewire::test(DealForm::class)
+            ->call('openPicModal')
+            ->set('newPicName', '')
+            ->set('newPicPhone', '')
+            ->call('createPic')
+            ->assertHasErrors(['newPicName' => 'required', 'newPicPhone' => 'required'])
+            ->assertSet('showPicModal', true);
+
+        $this->assertSame(0, Pic::count());
+    }
+
+    public function test_selecting_a_pic_populates_sponsor_pic_on_save(): void
+    {
+        $this->actingAs(User::factory()->j4u()->create());
+
+        $doctor = User::factory()->doctor()->create();
+        $pic = Pic::factory()->create(['name' => 'Ani PIC', 'phone' => '+6281122334455']);
+        $item = Item::factory()->create();
+        $package = Package::factory()->create(['default_price' => 100_000_000]);
+        $package->items()->attach($item->id);
+
+        Livewire::test(DealForm::class)
+            ->set('doctorId', $doctor->id)
+            ->set('companyName', 'PT Sponsor PIC')
+            ->set('picId', $pic->id)
+            ->call('nextStep')
+            ->assertSet('currentStep', 2)
+            ->set('packageId', $package->id)
+            ->call('nextStep')
+            ->set('paymentTerms', [
+                ['description' => 'Termin 1', 'due_date' => '2027-01-15', 'amount' => '100000000'],
+            ])
+            ->call('nextStep')
+            ->call('save');
+
+        $this->assertDatabaseHas('sponsors', [
+            'company_name' => 'PT Sponsor PIC',
+            'pic_name' => 'Ani PIC',
+            'pic_contact' => '+6281122334455',
+        ]);
     }
 }

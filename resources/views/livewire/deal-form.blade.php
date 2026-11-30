@@ -112,15 +112,24 @@
                                     @endforeach
                                 </datalist>
                             </div>
-                            <x-input :label="__('PIC Name')" wire:model="picName" :placeholder="__('Budi Santoso')" required />
-                            <x-input
-                                :label="__('PIC Contact')"
-                                wire:model="picContact"
-                                placeholder="081234567890"
-                                autocomplete="off"
-                                :hint="__('Phone / WhatsApp number (digits only, e.g. 081234567890) — or an email address if the PIC prefers email.')"
-                                required
-                            />
+                            <div class="sm:col-span-2">
+                                <x-select
+                                    :label="__('PIC (Sponsor Contact)')"
+                                    wire:model.live="picId"
+                                    required
+                                    :options="$pics"
+                                    option-value="id"
+                                    option-label="name"
+                                    :placeholder="__('Select PIC...')"
+                                />
+                                <x-button
+                                    type="button"
+                                    icon="o-plus"
+                                    :label="__('Add new PIC')"
+                                    class="btn-outline btn-sm mt-2"
+                                    wire:click="openPicModal"
+                                />
+                            </div>
                         </div>
                     </div>
 
@@ -575,6 +584,32 @@
         <div class="mt-6 flex justify-end gap-2">
             <x-button :label="__('Cancel')" type="button" class="btn-ghost" wire:click="closeDoctorModal" />
             <x-button :label="__('Create Doctor')" type="button" class="btn-primary" wire:click="createDoctor" spinner="createDoctor" />
+        </div>
+    </x-modal>
+
+    {{-- Add PIC without leaving the wizard --}}
+    <x-modal
+        wire:model="showPicModal"
+        x-on:close="$wire.closePicModal()"
+        :title="__('New PIC')"
+        box-class="max-w-md"
+    >
+        <div class="space-y-4">
+            <p class="text-sm text-base-content/60">
+                {{ __('Person in Charge from the sponsor company.') }}
+            </p>
+            <x-input :label="__('Name')" wire:model="newPicName" :placeholder="__('Budi Santoso')" required />
+            <x-phone-input
+                :label="__('Phone / WhatsApp')"
+                :hint="__('Digits only, e.g. 081234567890.')"
+                wire:model="newPicPhone"
+                required
+            />
+        </div>
+
+        <div class="mt-6 flex justify-end gap-2">
+            <x-button :label="__('Cancel')" type="button" class="btn-ghost" wire:click="closePicModal" />
+            <x-button :label="__('Create PIC')" type="button" class="btn-primary" wire:click="createPic" spinner="createPic" />
         </div>
     </x-modal>
 </section>

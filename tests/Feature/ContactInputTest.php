@@ -48,10 +48,15 @@ class ContactInputTest extends TestCase
         }
     }
 
-    public function test_the_pic_contact_explains_that_email_is_allowed(): void
+    public function test_the_pic_modal_requires_a_digits_only_phone_number(): void
     {
         Livewire::test(DealForm::class)
-            ->assertSee('or an email address if the PIC prefers email');
+            ->call('openPicModal')
+            ->assertSee('Digits only, e.g. 081234567890.')
+            ->set('newPicName', 'Budi')
+            ->set('newPicPhone', 'rina@pharma.test')
+            ->call('createPic')
+            ->assertHasErrors('newPicPhone');
     }
 
     public function test_pic_contact_is_stored_normalized(): void

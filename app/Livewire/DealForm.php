@@ -6,8 +6,10 @@ use App\Actions\Deal\CreateDealAction;
 use App\Actions\Deal\StoreDealAssetAction;
 use App\Actions\Deal\UpdateDealAction;
 use App\Actions\Doctor\CreateDoctorAction;
+use App\Actions\Pic\CreatePicAction;
 use App\DTOs\Deal\DealData;
 use App\DTOs\Doctor\DoctorData;
+use App\DTOs\Pic\PicData;
 use App\Enums\DealStatus;
 use App\Enums\UserRole;
 use App\Exceptions\DealNotEditableException;
@@ -16,6 +18,7 @@ use App\Models\DealAsset;
 use App\Models\Item;
 use App\Models\Package;
 use App\Models\PaymentTerm;
+use App\Models\Pic;
 use App\Models\Sponsor;
 use App\Models\User;
 use App\Rules\PhoneNumber;
@@ -48,7 +51,7 @@ class DealForm extends Component
      * @var array<int, list<string>>
      */
     private const STEP_FIELDS = [
-        1 => ['doctorId', 'companyName', 'picName', 'picContact'],
+        1 => ['doctorId', 'companyName', 'picId', 'picName', 'picContact'],
         2 => ['packageId', 'finalPrice', 'items', 'items.*.item_id', 'items.*.checked', 'items.*.quantity', 'items.*.custom_price', 'assets', 'assets.*'],
         3 => ['paymentTerms.*.id', 'paymentTerms.*.description', 'paymentTerms.*.due_date', 'paymentTerms.*.mode', 'paymentTerms.*.percent', 'paymentTerms.*.amount'],
     ];
@@ -65,6 +68,8 @@ class DealForm extends Component
 
     public string $companyName = '';
 
+    public int $picId = 0;
+
     public string $picName = '';
 
     public string $picContact = '';
@@ -77,6 +82,12 @@ class DealForm extends Component
     public string $newDoctorName = '';
 
     public string $newDoctorPhone = '';
+
+    public bool $showPicModal = false;
+
+    public string $newPicName = '';
+
+    public string $newPicPhone = '';
 
     public ?int $packageId = null;
 
@@ -128,6 +139,10 @@ class DealForm extends Component
         $this->matchedSponsor = $deal->sponsor->company_name;
         $this->picName = $deal->sponsor->pic_name;
         $this->picContact = $deal->sponsor->pic_contact;
+        $this->picId = (int) (Pic::query()
+            ->where('name', $deal->sponsor->pic_name)
+            ->where('phone', $deal->sponsor->pic_contact)
+            ->value('id') ?? 0);
         $this->packageId = $deal->package_id;
         $this->finalPrice = $deal->final_price;
 
@@ -200,10 +215,77 @@ class DealForm extends Component
     }
 
     /**
+     * Open the "add PIC" modal without leaving the deal wizard.
+     */
+    public function openPicModal(): void
+    {
+        $this->resetValidation(['newPicName', 'newPicPhone']);
+        $this->newPicName = '';
+        $this->newPicPhone = '';
+        $this->showPicModal = true;
+    }
+
+    public function closePicModal(): void
+    {
+        $this->showPicModal = false;
+        $this->resetValidation(['newPicName', 'newPicPhone']);
+    }
+
+    /**
+     * Create a sponsor PIC and select it for the deal.
+     */
+    public function createPic(): void
+    {
+        $validated = $this->validate([
+            'newPicName' => ['required', 'string', 'max:255'],
+            'newPicPhone' => ['required', 'string', 'max:50', new PhoneNumber],
+        ]);
+
+        $pic = app(CreatePicAction::class)->execute(new PicData(
+            name: $validated['newPicName'],
+            phone: ContactInfo::normalizePhone($validated['newPicPhone']) ?? $validated['newPicPhone'],
+        ));
+
+        $this->picId = $pic->id;
+        $this->picName = $pic->name;
+        $this->picContact = $pic->phone;
+        $this->showPicModal = false;
+        $this->reset('newPicName', 'newPicPhone');
+    }
+
+    /**
+     * Sync picName and picContact when a PIC is chosen from the dropdown.
+     */
+    public function updatedPicId(): void
+    {
+        $pic = $this->picId > 0 ? Pic::find($this->picId) : null;
+
+        if ($pic !== null) {
+            $this->picName = $pic->name;
+            $this->picContact = $pic->phone;
+        } else {
+            $this->picName = '';
+            $this->picContact = '';
+        }
+    }
+
+    protected function syncSelectedPic(): void
+    {
+        if ($this->picId > 0 && ($pic = Pic::find($this->picId)) !== null) {
+            $this->picName = $pic->name;
+            $this->picContact = $pic->phone;
+        }
+    }
+
+    /**
      * Validate the current step, then advance. Step 2 also requires ≥1 item.
      */
     public function nextStep(): void
     {
+        if ($this->currentStep === 1) {
+            $this->syncSelectedPic();
+        }
+
         $rules = $this->rulesForStep($this->currentStep);
 
         if ($rules !== []) {
@@ -341,6 +423,13 @@ class DealForm extends Component
         if ($sponsor !== null) {
             $this->picName = $this->picName !== '' ? $this->picName : $sponsor->pic_name;
             $this->picContact = $this->picContact !== '' ? $this->picContact : $sponsor->pic_contact;
+
+            if ($this->picId === 0 && $this->picName === $sponsor->pic_name && $this->picContact === $sponsor->pic_contact) {
+                $this->picId = (int) (Pic::query()
+                    ->where('name', $sponsor->pic_name)
+                    ->where('phone', $sponsor->pic_contact)
+                    ->value('id') ?? 0);
+            }
         }
     }
 
@@ -580,6 +669,8 @@ class DealForm extends Component
 
     public function save(): void
     {
+        $this->syncSelectedPic();
+
         try {
             $validated = $this->validate();
         } catch (ValidationException $e) {
@@ -713,6 +804,10 @@ class DealForm extends Component
         return view('livewire.deal-form', [
             'packages' => $packages,
             'doctors' => User::where('role', UserRole::Doctor->value)->orderBy('name')->get(),
+            'pics' => Pic::orderBy('name')->get()->map(fn (Pic $pic): array => [
+                'id' => $pic->id,
+                'name' => $pic->name.' — '.ContactInfo::display($pic->phone),
+            ]),
             'sponsorNames' => $this->currentStep === 1
                 ? Sponsor::orderBy('company_name')->pluck('company_name')
                 : collect(),
@@ -819,6 +914,9 @@ class DealForm extends Component
         return [
             'doctorId' => ['required', 'integer', Rule::exists('users', 'id')->where('role', UserRole::Doctor->value)],
             'companyName' => ['required', 'string', 'max:255'],
+            'picId' => $this->picId === 0 && $this->picName !== ''
+                ? ['nullable', 'integer']
+                : ['required', 'integer', Rule::exists('pics', 'id')],
             'picName' => ['required', 'string', 'max:255'],
             'picContact' => ['required', 'string', 'max:255', PhoneNumber::orEmail()],
             'packageId' => ['nullable', 'integer', Rule::exists('packages', 'id')],
