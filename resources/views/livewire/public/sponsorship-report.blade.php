@@ -219,15 +219,18 @@
                             <thead>
                                 <tr>
                                     <th>{{ __('Package') }}</th>
-                                    <th>{{ __('Price') }}</th>
+                                    <th class="hidden sm:table-cell">{{ __('Price') }}</th>
                                     <th>{{ __('Taken') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($report['packageUptake'] as $package)
                                     <tr wire:key="pkg-{{ $package->id }}">
-                                        <td class="font-semibold">{{ $package->name }}</td>
-                                        <td class="whitespace-nowrap">Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</td>
+                                        <td class="font-semibold">
+                                            {{ $package->name }}
+                                            <div class="text-xs font-normal text-base-content/60 sm:hidden">Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</div>
+                                        </td>
+                                        <td class="hidden whitespace-nowrap sm:table-cell">Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</td>
                                         <td>
                                             <span class="badge badge-soft whitespace-nowrap {{ $package->quota !== null && $package->taken_count >= $package->quota ? 'badge-error' : 'badge-ghost' }}">
                                                 {{ $package->taken_count }} / {{ $package->quota ?? '∞' }}

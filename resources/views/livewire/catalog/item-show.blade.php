@@ -60,8 +60,8 @@
                     <thead>
                         <tr>
                             <th>{{ __('Sponsor') }}</th>
-                            <th>{{ __('Deal #') }}</th>
-                            <th>{{ __('Type') }}</th>
+                            <th class="hidden sm:table-cell">{{ __('Deal #') }}</th>
+                            <th class="hidden sm:table-cell">{{ __('Type') }}</th>
                             <th>{{ __('Status') }}</th>
                         </tr>
                     </thead>
@@ -70,11 +70,16 @@
                             <tr wire:key="deal-{{ $deal->id }}">
                                 <td class="font-semibold">
                                     <a href="{{ route('sponsors.show', $deal->sponsor) }}" class="link link-primary" wire:navigate>{{ $deal->sponsor->company_name }}</a>
+                                    {{-- Phone: deal number + type under the sponsor --}}
+                                    <div class="mt-1 flex flex-wrap items-center gap-2 font-normal sm:hidden">
+                                        <a href="{{ route('deals.show', $deal) }}" class="link text-xs" wire:navigate>{{ $deal->deal_number }}</a>
+                                        <span class="badge badge-soft badge-sm {{ $deal->pivot->is_addon ? 'badge-info' : 'badge-ghost' }}">{{ $deal->pivot->is_addon ? __('Add-on') : __('Package item') }}</span>
+                                    </div>
                                 </td>
-                                <td>
+                                <td class="hidden sm:table-cell">
                                     <a href="{{ route('deals.show', $deal) }}" class="link" wire:navigate>{{ $deal->deal_number }}</a>
                                 </td>
-                                <td>
+                                <td class="hidden sm:table-cell">
                                     <span class="badge badge-soft {{ $deal->pivot->is_addon ? 'badge-info' : 'badge-ghost' }}">
                                         {{ $deal->pivot->is_addon ? __('Add-on') : __('Package item') }}
                                     </span>

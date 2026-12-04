@@ -332,8 +332,8 @@
                         @forelse ($deal->paymentTerms as $term)
                             <tr wire:key="term-{{ $term->id }}">
                                 <td class="font-semibold">{{ $term->description }}</td>
-                                <td class="whitespace-nowrap">{{ $term->due_date->format('d M Y') }}</td>
-                                <td class="whitespace-nowrap">Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</td>
+                                <td>{{ $term->due_date->format('d M Y') }}</td>
+                                <td>Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</td>
                                 <td>
                                     @if (auth()->user()->isJ4u() && $term->status === \App\Enums\PaymentStatus::Pending)
                                         <x-button
@@ -352,7 +352,7 @@
                                     @if ($term->hasProof())
                                         <div class="flex items-center gap-1">
                                             <button type="button" wire:click="downloadProof({{ $term->id }})" class="link link-primary inline-flex items-center gap-1 text-sm">
-                                                <x-icon name="o-paper-clip" class="h-4 w-4 shrink-0" /> <span class="max-w-40 truncate">{{ $term->proofDownloadName() }}</span>
+                                                <x-icon name="o-paper-clip" class="h-4 w-4 shrink-0" /> <span class="max-w-40 truncate" title="{{ $term->proofDownloadName() }}">{{ $term->proofDownloadName() }}</span>
                                             </button>
                                             <span class="text-xs text-base-content/40">{{ $term->proofHumanSize() }}</span>
                                             @if (auth()->user()->isJ4u())

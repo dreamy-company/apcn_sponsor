@@ -66,9 +66,9 @@
                     <thead>
                         <tr>
                             <th>{{ __('Sponsor') }}</th>
-                            <th>{{ __('Deal #') }}</th>
+                            <th class="hidden sm:table-cell">{{ __('Deal #') }}</th>
                             <th>{{ __('Final Price') }}</th>
-                            <th>{{ __('Status') }}</th>
+                            <th class="hidden sm:table-cell">{{ __('Status') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -76,12 +76,17 @@
                             <tr wire:key="deal-{{ $deal->id }}">
                                 <td class="font-semibold">
                                     <a href="{{ route('sponsors.show', $deal->sponsor) }}" class="link link-primary" wire:navigate>{{ $deal->sponsor->company_name }}</a>
+                                    {{-- Phone: deal number + status under the sponsor --}}
+                                    <div class="mt-1 flex flex-wrap items-center gap-2 font-normal sm:hidden">
+                                        <a href="{{ route('deals.show', $deal) }}" class="link text-xs" wire:navigate>{{ $deal->deal_number }}</a>
+                                        <span class="badge badge-soft badge-sm {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">{{ $deal->status->label() }}</span>
+                                    </div>
                                 </td>
-                                <td>
+                                <td class="hidden sm:table-cell">
                                     <a href="{{ route('deals.show', $deal) }}" class="link" wire:navigate>{{ $deal->deal_number }}</a>
                                 </td>
-                                <td>Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
-                                <td>
+                                <td class="whitespace-nowrap">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
+                                <td class="hidden sm:table-cell">
                                     <span class="badge badge-soft {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">
                                         {{ $deal->status->label() }}
                                     </span>

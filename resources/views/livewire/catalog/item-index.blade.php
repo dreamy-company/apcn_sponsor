@@ -67,7 +67,7 @@
                         <tr>
                             <th>{{ __('Name') }}</th>
                             <th class="hidden xl:table-cell">{{ __('Type') }}</th>
-                            <th>{{ __('Sharing') }}</th>
+                            <th class="hidden xl:table-cell">{{ __('Sharing') }}</th>
                             <th>{{ __('Price') }}</th>
                             <th>{{ __('Quota') }}</th>
                             <th class="hidden 2xl:table-cell">{{ __('Material') }}</th>
@@ -89,7 +89,7 @@
                                         <span class="text-base-content/40">—</span>
                                     @endif
                                 </td>
-                                <td>
+                                <td class="hidden xl:table-cell">
                                     @if ($item->sharing)
                                         <span class="badge whitespace-nowrap {{ $item->sharing->tone() }}">
                                             {{ $item->sharing->label() }}
