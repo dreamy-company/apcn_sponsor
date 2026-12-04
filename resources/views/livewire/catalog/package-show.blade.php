@@ -13,7 +13,7 @@
         </div>
 
         {{-- Quota + tier facts --}}
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <x-card>
                 <h3 class="eyebrow text-base-content/50">{{ __('Quota') }}</h3>
                 <div class="mt-2 text-2xl font-extrabold">{{ $taken }} / {{ $package->quota ?? '∞' }}</div>
@@ -48,7 +48,7 @@
             <h3 class="eyebrow text-base-content/50">{{ __('Items in Package') }}</h3>
             <div class="mt-2 flex flex-wrap gap-1.5">
                 @forelse ($package->items as $item)
-                    <a href="{{ route('catalog.items.show', $item) }}" wire:navigate class="badge badge-soft badge-ghost">
+                    <a href="{{ route('catalog.items.show', $item) }}" wire:navigate class="badge badge-soft badge-ghost h-auto min-h-6 py-1 text-start">
                         {{ $item->name }}{{ $item->getAttribute('pivot')->quantity === null ? ' · '.__('shared') : ' × '.$item->getAttribute('pivot')->quantity }}
                     </a>
                 @empty

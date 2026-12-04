@@ -191,9 +191,9 @@
                             </div>
                         </div>
                         <div class="flex shrink-0 gap-1">
-                            <x-button :tooltip="__('Download')" :aria-label="__('Download')" icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-sm btn-square" />
+                            <x-button :tooltip-left="__('Download')" :aria-label="__('Download')" icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-sm btn-square" />
                             @if (auth()->user()->isJ4u())
-                                <x-button :tooltip="__('Remove')" :aria-label="__('Remove')"
+                                <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')"
                                     icon="o-trash"
                                     wire:click="deleteAsset({{ $asset->id }})"
                                     wire:confirm="{{ __('Remove this asset?') }}"
@@ -233,9 +233,9 @@
                                 </td>
                                 <td>
                                     <div class="flex gap-1">
-                                        <x-button :tooltip="__('Download')" :aria-label="__('Download')" icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-sm btn-square" />
+                                        <x-button :tooltip-left="__('Download')" :aria-label="__('Download')" icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-sm btn-square" />
                                         @if (auth()->user()->isJ4u())
-                                            <x-button :tooltip="__('Remove')" :aria-label="__('Remove')"
+                                            <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')"
                                                 icon="o-trash"
                                                 wire:click="deleteAsset({{ $asset->id }})"
                                                 wire:confirm="{{ __('Remove this asset?') }}"
@@ -294,7 +294,7 @@
                                     </button>
                                     <span class="text-xs text-base-content/40">{{ $term->proofHumanSize() }}</span>
                                     @if (auth()->user()->isJ4u())
-                                        <x-button :tooltip="__('Remove')" :aria-label="__('Remove')"
+                                        <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')"
                                             icon="o-trash"
                                             wire:click="deleteProof({{ $term->id }})"
                                             wire:confirm="{{ __('Remove this transfer proof?') }}"
@@ -352,11 +352,11 @@
                                     @if ($term->hasProof())
                                         <div class="flex items-center gap-1">
                                             <button type="button" wire:click="downloadProof({{ $term->id }})" class="link link-primary inline-flex items-center gap-1 text-sm">
-                                                <x-icon name="o-paper-clip" class="h-4 w-4 shrink-0" /> <span class="max-w-40 truncate" title="{{ $term->proofDownloadName() }}">{{ $term->proofDownloadName() }}</span>
+                                                <x-icon name="o-paper-clip" class="h-4 w-4 shrink-0" /> <span class="break-all">{{ $term->proofDownloadName() }}</span>
                                             </button>
                                             <span class="text-xs text-base-content/40">{{ $term->proofHumanSize() }}</span>
                                             @if (auth()->user()->isJ4u())
-                                                <x-button :tooltip="__('Remove')" :aria-label="__('Remove')"
+                                                <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')"
                                                     icon="o-trash"
                                                     wire:click="deleteProof({{ $term->id }})"
                                                     wire:confirm="{{ __('Remove this transfer proof?') }}"

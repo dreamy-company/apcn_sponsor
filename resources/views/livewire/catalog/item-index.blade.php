@@ -37,8 +37,8 @@
                                 </div>
                             </div>
                             <div class="flex shrink-0 gap-1">
-                                <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.items.edit', $item)" class="btn-ghost btn-sm btn-square" />
-                                <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                <x-button :tooltip-left="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.items.edit', $item)" class="btn-ghost btn-sm btn-square" />
+                                <x-button :tooltip-left="__('Delete')" :aria-label="__('Delete')"
                                     icon="o-trash"
                                     wire:click="delete({{ $item->id }})"
                                     wire:confirm="{{ __('Delete this item?') }}"
@@ -113,8 +113,8 @@
                                 </td>
                                 <td>
                                     <div class="flex gap-1">
-                                        <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.items.edit', $item)" class="btn-ghost btn-sm btn-square" />
-                                        <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                        <x-button :tooltip-left="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.items.edit', $item)" class="btn-ghost btn-sm btn-square" />
+                                        <x-button :tooltip-left="__('Delete')" :aria-label="__('Delete')"
                                             icon="o-trash"
                                             wire:click="delete({{ $item->id }})"
                                             wire:confirm="{{ __('Delete this item?') }}"

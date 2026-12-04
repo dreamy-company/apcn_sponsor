@@ -75,7 +75,7 @@
                                 <td>{{ $deal->sponsor->company_name }}</td>
                                 <td class="lg:hidden xl:table-cell">{{ $deal->doctor->name }}</td>
                                 <td><x-tier-badge :package="$deal->package" /></td>
-                                <td class="whitespace-nowrap">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
+                                <td>Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
                                 <td>
                                     <span class="badge badge-soft {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">
                                         {{ $deal->status->label() }}

@@ -103,7 +103,7 @@
 
             <div class="mt-3 flex flex-wrap gap-1.5">
                 @forelse ($items as $item)
-                    <a href="{{ route('catalog.items.show', $item) }}" wire:navigate class="badge badge-soft badge-ghost">{{ $item->name }}</a>
+                    <a href="{{ route('catalog.items.show', $item) }}" wire:navigate class="badge badge-soft badge-ghost h-auto min-h-6 py-1 text-start">{{ $item->name }}</a>
                 @empty
                     <span class="text-sm text-base-content/50">{{ __('No items taken.') }}</span>
                 @endforelse
@@ -144,9 +144,9 @@
                                     <button type="button" wire:click="downloadAsset({{ $asset->id }})" class="link link-primary truncate text-start text-sm font-semibold">{{ $asset->displayName() }}</button>
                                     <div class="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
                                         <span class="text-xs text-base-content/50">{{ $asset->humanSize() }}</span>
-                                        <x-button :tooltip="__('Download')" :aria-label="__('Download')" icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-xs btn-square" />
+                                        <x-button :tooltip-left="__('Download')" :aria-label="__('Download')" icon="o-arrow-down-tray" wire:click="downloadAsset({{ $asset->id }})" class="btn-ghost btn-xs btn-square" />
                                         @if (auth()->user()->isJ4u())
-                                            <x-button :tooltip="__('Remove')" :aria-label="__('Remove')"
+                                            <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')"
                                                 icon="o-trash"
                                                 wire:click="deleteAsset({{ $asset->id }})"
                                                 wire:confirm="{{ __('Remove this asset?') }}"

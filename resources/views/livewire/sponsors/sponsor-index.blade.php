@@ -28,9 +28,9 @@
                                 </div>
                             </div>
                             <div class="flex shrink-0 gap-1">
-                                <x-button :tooltip="__('View')" :aria-label="__('View')" icon="o-eye" :link="route('sponsors.show', $sponsor)" class="btn-ghost btn-sm btn-square" />
+                                <x-button :tooltip-left="__('View')" :aria-label="__('View')" icon="o-eye" :link="route('sponsors.show', $sponsor)" class="btn-ghost btn-sm btn-square" />
                                 @if ($sponsor->deals_count === 0)
-                                    <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                    <x-button :tooltip-left="__('Delete')" :aria-label="__('Delete')"
                                         icon="o-trash"
                                         wire:click="delete({{ $sponsor->id }})"
                                         wire:confirm="{{ __('Delete this sponsor?') }}"
@@ -80,9 +80,9 @@
                                 <td class="whitespace-nowrap">Rp {{ number_format((float) $sponsor->deals_sum_final_price, 0, ',', '.') }}</td>
                                 <td>
                                     <div class="flex gap-1">
-                                        <x-button :tooltip="__('View')" :aria-label="__('View')" icon="o-eye" :link="route('sponsors.show', $sponsor)" class="btn-ghost btn-sm btn-square" />
+                                        <x-button :tooltip-left="__('View')" :aria-label="__('View')" icon="o-eye" :link="route('sponsors.show', $sponsor)" class="btn-ghost btn-sm btn-square" />
                                         @if ($sponsor->deals_count === 0)
-                                            <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                            <x-button :tooltip-left="__('Delete')" :aria-label="__('Delete')"
                                                 icon="o-trash"
                                                 wire:click="delete({{ $sponsor->id }})"
                                                 wire:confirm="{{ __('Delete this sponsor?') }}"

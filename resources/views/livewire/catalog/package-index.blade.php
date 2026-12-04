@@ -19,8 +19,8 @@
                                 <div class="text-sm font-semibold tabular-nums">Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</div>
                             </div>
                             <div class="flex shrink-0 gap-1">
-                                <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.packages.edit', $package)" class="btn-ghost btn-sm btn-square" />
-                                <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                <x-button :tooltip-left="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.packages.edit', $package)" class="btn-ghost btn-sm btn-square" />
+                                <x-button :tooltip-left="__('Delete')" :aria-label="__('Delete')"
                                     icon="o-trash"
                                     wire:click="delete({{ $package->id }})"
                                     wire:confirm="{{ __('Delete this package?') }}"
@@ -67,8 +67,8 @@
                                 <td>{{ $package->items_count }} {{ __('items') }}</td>
                                 <td>
                                     <div class="flex gap-1">
-                                        <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.packages.edit', $package)" class="btn-ghost btn-sm btn-square" />
-                                        <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                        <x-button :tooltip-left="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.packages.edit', $package)" class="btn-ghost btn-sm btn-square" />
+                                        <x-button :tooltip-left="__('Delete')" :aria-label="__('Delete')"
                                             icon="o-trash"
                                             wire:click="delete({{ $package->id }})"
                                             wire:confirm="{{ __('Delete this package?') }}"

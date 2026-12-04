@@ -33,9 +33,9 @@
                             </div>
                         </div>
                         <div class="flex shrink-0 gap-1">
-                            <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('users.edit', $user)" class="btn-ghost btn-sm btn-square" />
+                            <x-button :tooltip-left="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('users.edit', $user)" class="btn-ghost btn-sm btn-square" />
                             @if ($user->id !== auth()->id())
-                                <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                <x-button :tooltip-left="__('Delete')" :aria-label="__('Delete')"
                                     icon="o-trash"
                                     wire:click="delete({{ $user->id }})"
                                     wire:confirm="{{ __('Delete this administrator?') }}"
@@ -75,9 +75,9 @@
                                 <td>{{ $user->email }}</td>
                                 <td>
                                     <div class="flex gap-1">
-                                        <x-button :tooltip="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('users.edit', $user)" class="btn-ghost btn-sm btn-square" />
+                                        <x-button :tooltip-left="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('users.edit', $user)" class="btn-ghost btn-sm btn-square" />
                                         @if ($user->id !== auth()->id())
-                                            <x-button :tooltip="__('Delete')" :aria-label="__('Delete')"
+                                            <x-button :tooltip-left="__('Delete')" :aria-label="__('Delete')"
                                                 icon="o-trash"
                                                 wire:click="delete({{ $user->id }})"
                                                 wire:confirm="{{ __('Delete this administrator?') }}"
