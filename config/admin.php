@@ -8,8 +8,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | The seeder creates exactly one J4U administrator. Set a strong password
-    | in production; when it is left empty a random password is generated and
-    | printed once by the seeder.
+    | in production; when it is left empty the seeder uses `password` on first
+    | creation (change it after the first login).
     |
     */
 

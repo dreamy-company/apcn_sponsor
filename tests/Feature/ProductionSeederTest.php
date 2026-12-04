@@ -7,8 +7,10 @@ use App\Models\Deal;
 use App\Models\Item;
 use App\Models\Package;
 use App\Models\Setting;
+use App\Models\Sponsor;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\ProductionSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Database\Seeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,6 +43,28 @@ class ProductionSeederTest extends TestCase
         $this->assertSame(0, Deal::count());
         $this->assertGreaterThan(0, Item::count());
         $this->assertSame(7, Package::count());
+        $this->assertSame(0, Setting::count());
+    }
+
+    public function test_production_seeder_seeds_only_the_admin_and_catalog(): void
+    {
+        config([
+            'admin.email' => 'owner@apcn.test',
+            'admin.password' => null,
+            'admin.seed_demo_data' => true,
+        ]);
+
+        $this->seedApp(ProductionSeeder::class);
+        $this->seedApp(ProductionSeeder::class);
+
+        $this->assertSame(1, User::count());
+        $this->assertTrue(Hash::check('password', User::firstOrFail()->password));
+        $this->assertSame(0, User::doctors()->count());
+        $this->assertGreaterThan(0, Item::count());
+        $this->assertSame(7, Package::count());
+        $this->assertSame(0, Deal::count());
+        $this->assertSame(0, Sponsor::count());
+        $this->assertSame(0, Setting::count());
     }
 
     public function test_demo_data_is_seeded_outside_production(): void
@@ -72,7 +96,7 @@ class ProductionSeederTest extends TestCase
         $this->assertSame(0, Deal::count());
     }
 
-    public function test_password_is_generated_when_not_configured(): void
+    public function test_password_defaults_to_password_when_not_configured(): void
     {
         config([
             'admin.email' => 'admin@apcn.test',
@@ -83,8 +107,7 @@ class ProductionSeederTest extends TestCase
 
         $admin = User::firstOrFail();
 
-        $this->assertNotEmpty($admin->password);
-        $this->assertFalse(Hash::check('password', $admin->password));
+        $this->assertTrue(Hash::check('password', $admin->password));
     }
 
     public function test_reseeding_does_not_reset_an_existing_password(): void

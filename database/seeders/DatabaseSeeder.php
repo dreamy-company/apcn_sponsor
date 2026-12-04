@@ -9,15 +9,17 @@ use Illuminate\Support\Str;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Production-safe seed: one administrator, the sponsorship catalog, and the
-     * public report settings. Demo doctors and the example deal are only seeded
-     * outside production (see DemoDataSeeder).
+     * Production gets only the admin and the catalog (see ProductionSeeder).
+     * Outside production the public settings and, when enabled, the demo
+     * doctors and example deal are added on top.
      */
     public function run(): void
     {
-        $this->call(UserSeeder::class);
+        $this->call(ProductionSeeder::class);
 
-        $this->call(SponsorCatalogSeeder::class);
+        if (app()->environment('production')) {
+            return;
+        }
 
         // Keep existing values on re-seed so shared report links do not rotate.
         if (Setting::get('public_access_code') === null) {
@@ -28,7 +30,7 @@ class DatabaseSeeder extends Seeder
             Setting::set('report_public_token', Str::random(40));
         }
 
-        if (! app()->environment('production') && config('admin.seed_demo_data')) {
+        if (config('admin.seed_demo_data')) {
             $this->call(DemoDataSeeder::class);
         }
     }

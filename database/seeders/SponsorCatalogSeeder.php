@@ -9,7 +9,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * Seeds the APCN 2027 sponsorship catalog from the doctor-approved
- * "Sponsorship Visual & Technical Guideline" (APCN2027_Catalog_V3016, October
+ * "Sponsorship Visual & Technical Guideline" (APCN2027_Sponsorship_Packages_V3022;
+ * package data unchanged from APCN2027_Catalog_V3016, October
  * 2026 edition, companion to the Sponsorship Prospectus). Idempotent: re-running updates rows in place and re-syncs the
  * tier composition, so it can be used to sync a live database.
  *
@@ -168,7 +169,7 @@ class SponsorCatalogSeeder extends Seeder
     }
 
     /**
-     * The seven tiers per the approved guideline (V3016). `quota` is Max Sponsors;
+     * The seven tiers per the approved guideline (V3022). `quota` is Max Sponsors;
      * item values are the units included in the tier (NULL = shared).
      *
      * @return array<string, array{price: int, quota: int, items: array<string, int|null>}>

@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * Locks the seeded catalog to the doctor-approved Sponsorship Visual &
- * Technical Guideline (APCN2027_Catalog_V3016).
+ * Technical Guideline (APCN2027_Sponsorship_Packages_V3022).
  */
 class CatalogGuidelineTest extends TestCase
 {
