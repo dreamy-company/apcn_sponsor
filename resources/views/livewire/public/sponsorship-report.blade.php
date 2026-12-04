@@ -211,7 +211,7 @@
             </x-card>
 
             {{-- Tier & item uptake --}}
-            <div class="grid gap-6 lg:grid-cols-2">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
                 <x-card>
                     <h2 class="text-lg font-extrabold">{{ __('Tier Uptake') }}</h2>
                     <div class="mt-4 overflow-x-auto">
@@ -227,7 +227,7 @@
                                 @foreach ($report['packageUptake'] as $package)
                                     <tr wire:key="pkg-{{ $package->id }}">
                                         <td class="font-semibold">{{ $package->name }}</td>
-                                        <td>Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</td>
+                                        <td class="whitespace-nowrap">Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</td>
                                         <td>
                                             <span class="badge badge-soft whitespace-nowrap {{ $package->quota !== null && $package->taken_count >= $package->quota ? 'badge-error' : 'badge-ghost' }}">
                                                 {{ $package->taken_count }} / {{ $package->quota ?? '∞' }}

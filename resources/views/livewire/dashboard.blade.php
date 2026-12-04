@@ -147,10 +147,10 @@
                         <tr>
                             <th>{{ __('Deal #') }}</th>
                             <th>{{ __('Sponsor') }}</th>
-                            <th>{{ __('Doctor') }}</th>
+                            <th class="hidden xl:table-cell">{{ __('Doctor') }}</th>
                             <th>{{ __('Level') }}</th>
                             <th>{{ __('Final Price') }}</th>
-                            <th>{{ __('Paid') }}</th>
+                            <th class="hidden xl:table-cell">{{ __('Paid') }}</th>
                             <th>{{ __('Status') }}</th>
                         </tr>
                     </thead>
@@ -161,10 +161,10 @@
                                     <a href="{{ route('deals.show', $deal) }}" wire:navigate class="link link-primary">{{ $deal->deal_number }}</a>
                                 </td>
                                 <td>{{ $deal->sponsor->company_name }}</td>
-                                <td>{{ $deal->doctor->name }}</td>
+                                <td class="hidden xl:table-cell">{{ $deal->doctor->name }}</td>
                                 <td><x-tier-badge :package="$deal->package" /></td>
-                                <td>Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
-                                <td>
+                                <td class="whitespace-nowrap">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
+                                <td class="hidden xl:table-cell whitespace-nowrap">
                                     @if ((float) $deal->paid_total > 0)
                                         Rp {{ number_format((float) $deal->paid_total, 0, ',', '.') }}
                                     @else

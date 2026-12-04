@@ -60,7 +60,7 @@
                         <tr>
                             <th>{{ __('Deal #') }}</th>
                             <th>{{ __('Sponsor') }}</th>
-                            <th>{{ __('Doctor') }}</th>
+                            <th class="lg:hidden xl:table-cell">{{ __('Doctor') }}</th>
                             <th>{{ __('Level') }}</th>
                             <th>{{ __('Final Price') }}</th>
                             <th>{{ __('Status') }}</th>
@@ -73,9 +73,9 @@
                                     <a href="{{ route('deals.show', $deal) }}" wire:navigate class="link link-primary">{{ $deal->deal_number }}</a>
                                 </td>
                                 <td>{{ $deal->sponsor->company_name }}</td>
-                                <td>{{ $deal->doctor->name }}</td>
+                                <td class="lg:hidden xl:table-cell">{{ $deal->doctor->name }}</td>
                                 <td><x-tier-badge :package="$deal->package" /></td>
-                                <td>Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
                                 <td>
                                     <span class="badge badge-soft {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">
                                         {{ $deal->status->label() }}

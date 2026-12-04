@@ -59,7 +59,7 @@
                         <tr>
                             <th>{{ __('Company') }}</th>
                             <th>{{ __('Level') }}</th>
-                            <th>{{ __('PIC') }}</th>
+                            <th class="hidden xl:table-cell">{{ __('PIC') }}</th>
                             <th>{{ __('Deals') }}</th>
                             <th>{{ __('Total Value') }}</th>
                             <th>{{ __('Actions') }}</th>
@@ -72,12 +72,12 @@
                                     <a href="{{ route('sponsors.show', $sponsor) }}" class="link link-primary" wire:navigate>{{ $sponsor->company_name }}</a>
                                 </td>
                                 <td><x-tier-badge :package="$sponsor->topPackage()" /></td>
-                                <td>
+                                <td class="hidden xl:table-cell">
                                     <div>{{ $sponsor->pic_name }}</div>
                                     <div class="text-xs text-base-content/50">{{ \App\Support\ContactInfo::display($sponsor->pic_contact) }}</div>
                                 </td>
                                 <td>{{ $sponsor->deals_count }}</td>
-                                <td>Rp {{ number_format((float) $sponsor->deals_sum_final_price, 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap">Rp {{ number_format((float) $sponsor->deals_sum_final_price, 0, ',', '.') }}</td>
                                 <td>
                                     <div class="flex gap-1">
                                         <x-button :tooltip="__('View')" :aria-label="__('View')" icon="o-eye" :link="route('sponsors.show', $sponsor)" class="btn-ghost btn-sm btn-square" />

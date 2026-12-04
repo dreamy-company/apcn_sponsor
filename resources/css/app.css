@@ -238,13 +238,17 @@
    4. Chrome — deep navy in BOTH themes (doc §6)
    Sidebar, topbar and mobile navbar do not follow the theme tokens.
    ---------------------------------------------------------------------------- */
-@layer components {
-    .apcn-topbar {
-        background-color: var(--color-brand-deep);
-        color: #e8eef3;
-        border-color: rgb(255 255 255 / 0.10);
-    }
 
+/* Unlayered on purpose: Mary's <x-nav> adds `bg-base-100` / `border-base-content/10`
+   utilities, which beat anything in @layer components. Inside the layer the
+   mobile navbar rendered white and hid the white hamburger + logo. */
+.apcn-topbar {
+    background-color: var(--color-brand-deep);
+    color: #e8eef3;
+    border-color: rgb(255 255 255 / 0.10);
+}
+
+@layer components {
     .apcn-sidebar {
         background-color: var(--color-brand-deep);
         color: rgb(226 232 240 / 0.75); /* slate-200/75 */

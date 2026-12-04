@@ -44,38 +44,57 @@
         </div>
     </div>
 
-    {{-- Items --}}
+    {{-- Items: a two-column list reads fine at every width, no table needed --}}
     <div>
         <h3 class="mb-2 text-sm font-extrabold">{{ __('Items') }}</h3>
-        <div class="overflow-x-auto">
-            <table class="table table-sm">
-                <thead><tr><th>{{ __('Item') }}</th><th>{{ __('Type') }}</th></tr></thead>
-                <tbody>
-                    @forelse ($deal->items as $item)
-                        <tr>
-                            <td class="font-semibold">{{ $item->name }}</td>
-                            <td><span class="badge badge-soft {{ $item->pivot->is_addon ? 'badge-info' : 'badge-ghost' }}">{{ $item->pivot->is_addon ? __('Add-on') : __('Package item') }}</span></td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="2" class="text-center text-base-content/50">{{ __('No items.') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <ul class="divide-y divide-base-300 rounded-box border border-base-300">
+            @forelse ($deal->items as $item)
+                <li class="flex items-start justify-between gap-3 px-3 py-2">
+                    <span class="min-w-0 text-sm font-semibold">{{ $item->name }}</span>
+                    <span class="badge badge-soft shrink-0 whitespace-nowrap {{ $item->pivot->is_addon ? 'badge-info' : 'badge-ghost' }}">{{ $item->pivot->is_addon ? __('Add-on') : __('Package item') }}</span>
+                </li>
+            @empty
+                <li class="px-3 py-2 text-center text-sm text-base-content/50">{{ __('No items.') }}</li>
+            @endforelse
+        </ul>
     </div>
 
     {{-- Payment terms --}}
     <div>
         <h3 class="mb-2 text-sm font-extrabold">{{ __('Payment Terms') }}</h3>
-        <div class="overflow-x-auto">
+
+        {{-- Phone: stacked rows --}}
+        <ul class="divide-y divide-base-300 rounded-box border border-base-300 sm:hidden">
+            @forelse ($deal->paymentTerms as $term)
+                <li class="space-y-1 px-3 py-2">
+                    <div class="flex items-start justify-between gap-3">
+                        <span class="min-w-0 text-sm font-semibold">{{ $term->description }}</span>
+                        <span class="badge badge-soft shrink-0 {{ $term->status === \App\Enums\PaymentStatus::Paid ? 'badge-success' : 'badge-ghost' }}">{{ $term->status->label() }}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-x-3 text-sm">
+                        <span class="font-semibold">Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</span>
+                        <span class="text-xs text-base-content/60">{{ __('Due') }} {{ $term->due_date->format('d M Y') }}</span>
+                    </div>
+                    @if ($term->hasProof())
+                        <button type="button" wire:click="downloadProof({{ $term->id }})" class="link link-primary inline-flex items-center gap-1 text-sm">
+                            <x-icon name="o-arrow-down-tray" class="h-4 w-4" /> {{ __('Download proof') }}
+                        </button>
+                    @endif
+                </li>
+            @empty
+                <li class="px-3 py-2 text-center text-sm text-base-content/50">{{ __('No payment terms.') }}</li>
+            @endforelse
+        </ul>
+
+        <div class="hidden overflow-x-auto sm:block">
             <table class="table table-sm">
                 <thead><tr><th>{{ __('Description') }}</th><th>{{ __('Due') }}</th><th>{{ __('Amount') }}</th><th>{{ __('Status') }}</th><th>{{ __('Proof') }}</th></tr></thead>
                 <tbody>
                     @forelse ($deal->paymentTerms as $term)
                         <tr>
                             <td class="font-semibold">{{ $term->description }}</td>
-                            <td>{{ $term->due_date->format('d M Y') }}</td>
-                            <td>Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</td>
+                            <td class="whitespace-nowrap">{{ $term->due_date->format('d M Y') }}</td>
+                            <td class="whitespace-nowrap">Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</td>
                             <td><span class="badge badge-soft {{ $term->status === \App\Enums\PaymentStatus::Paid ? 'badge-success' : 'badge-ghost' }}">{{ $term->status->label() }}</span></td>
                             <td>
                                 @if ($term->hasProof())
@@ -99,14 +118,28 @@
     @if ($materialCount > 0)
         <div>
             <h3 class="mb-2 text-sm font-extrabold">{{ __('Material Checklist') }}</h3>
-            <div class="overflow-x-auto">
+
+            {{-- Phone: stacked rows --}}
+            <ul class="divide-y divide-base-300 rounded-box border border-base-300 sm:hidden">
+                @foreach ($deal->materialDeadlines as $deadline)
+                    <li class="flex items-start justify-between gap-3 px-3 py-2">
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold">{{ $deadline->material_name }}</div>
+                            <div class="text-xs text-base-content/60">{{ __('Due') }} {{ $deadline->due_date?->format('d M Y') ?? '—' }}</div>
+                        </div>
+                        <span class="badge badge-soft shrink-0 {{ $deadline->status === \App\Enums\MaterialStatus::Received ? 'badge-success' : 'badge-ghost' }}">{{ $deadline->status->label() }}</span>
+                    </li>
+                @endforeach
+            </ul>
+
+            <div class="hidden overflow-x-auto sm:block">
                 <table class="table table-sm">
                     <thead><tr><th>{{ __('Material') }}</th><th>{{ __('Due') }}</th><th>{{ __('Status') }}</th></tr></thead>
                     <tbody>
                         @foreach ($deal->materialDeadlines as $deadline)
                             <tr>
                                 <td class="font-semibold">{{ $deadline->material_name }}</td>
-                                <td>{{ $deadline->due_date?->format('d M Y') ?? '—' }}</td>
+                                <td class="whitespace-nowrap">{{ $deadline->due_date?->format('d M Y') ?? '—' }}</td>
                                 <td><span class="badge badge-soft {{ $deadline->status === \App\Enums\MaterialStatus::Received ? 'badge-success' : 'badge-ghost' }}">{{ $deadline->status->label() }}</span></td>
                             </tr>
                         @endforeach

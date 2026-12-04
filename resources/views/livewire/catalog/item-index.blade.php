@@ -66,21 +66,21 @@
                     <thead>
                         <tr>
                             <th>{{ __('Name') }}</th>
-                            <th>{{ __('Type') }}</th>
+                            <th class="hidden xl:table-cell">{{ __('Type') }}</th>
                             <th>{{ __('Sharing') }}</th>
                             <th>{{ __('Price') }}</th>
                             <th>{{ __('Quota') }}</th>
-                            <th>{{ __('Material') }}</th>
+                            <th class="hidden 2xl:table-cell">{{ __('Material') }}</th>
                             <th>{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($items as $item)
                             <tr wire:key="{{ $item->id }}">
-                                <td class="font-semibold">
+                                <td class="min-w-48 font-semibold">
                                     <a href="{{ route('catalog.items.show', $item) }}" class="link link-primary" wire:navigate>{{ $item->name }}</a>
                                 </td>
-                                <td>
+                                <td class="hidden xl:table-cell">
                                     @if ($item->type)
                                         <span class="badge badge-soft {{ $typeTones[$item->type] ?? 'badge-ghost' }}">
                                             {{ ucfirst($item->type) }}
@@ -106,7 +106,7 @@
                                         {{ $takenUnits[$item->id] ?? 0 }} / {{ $item->quota ?? '∞' }}
                                     </span>
                                 </td>
-                                <td>
+                                <td class="hidden 2xl:table-cell">
                                     <span class="badge badge-soft {{ $item->requires_material ? 'badge-warning' : 'badge-ghost' }}">
                                         {{ $item->requires_material ? __('Required') : __('None') }}
                                     </span>
