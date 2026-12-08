@@ -40,7 +40,7 @@
         </div>
         <div>
             <span class="eyebrow text-base-content/50">{{ __('Level') }}</span>
-            <div class="mt-1"><x-tier-badge :package="$deal->package" /></div>
+            <div class="mt-1"><x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" /></div>
         </div>
     </div>
 
@@ -50,7 +50,7 @@
         <ul class="divide-y divide-base-300 rounded-box border border-base-300">
             @forelse ($deal->items as $item)
                 <li class="flex items-start justify-between gap-3 px-3 py-2">
-                    <span class="min-w-0 text-sm font-semibold">{{ $item->name }}</span>
+                    <span class="min-w-0 text-sm font-semibold">{{ $item->pivot->item_name ?? $item->name }}</span>
                     <span class="badge badge-soft shrink-0 whitespace-nowrap {{ $item->pivot->is_addon ? 'badge-info' : 'badge-ghost' }}">{{ $item->pivot->is_addon ? __('Add-on') : __('Package item') }}</span>
                 </li>
             @empty

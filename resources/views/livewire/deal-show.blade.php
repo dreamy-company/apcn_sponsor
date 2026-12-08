@@ -14,7 +14,7 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-3">
                 <h1 class="text-xl font-extrabold tracking-tight md:text-2xl">{{ $deal->deal_number }}</h1>
-                <x-tier-badge :package="$deal->package" size="lg" />
+                <x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" size="lg" />
                 <span class="badge badge-soft {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">
                     {{ $deal->status->label() }}
                 </span>
@@ -39,7 +39,7 @@
             <x-card>
                 <h3 class="eyebrow text-base-content/50">{{ __('Final Price') }}</h3>
                 <div class="mt-2 break-words text-xl font-extrabold sm:text-2xl">{{ $deal->money($deal->final_price) }}</div>
-                <p class="mt-1 text-sm text-base-content/60">{{ $deal->package?->name ?? __('No base package') }}</p>
+                <p class="mt-1 text-sm text-base-content/60">{{ $deal->packageLabel() ?? __('No base package') }}</p>
             </x-card>
 
             <x-card>
@@ -98,7 +98,7 @@
                 @forelse ($deal->items as $item)
                     <div wire:key="mobile-item-{{ $item->id }}" class="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                         <div class="min-w-0">
-                            <div class="font-semibold">{{ $item->name }}</div>
+                            <div class="font-semibold">{{ $item->pivot->item_name ?? $item->name }}</div>
                             <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                 <span class="badge badge-soft badge-sm {{ $item->pivot->is_addon ? 'badge-info' : 'badge-ghost' }}">
                                     {{ $item->pivot->is_addon ? __('Add-on') : __('Package item') }}
@@ -137,7 +137,7 @@
                     <tbody>
                         @forelse ($deal->items as $item)
                             <tr wire:key="item-{{ $item->id }}">
-                                <td class="font-semibold">{{ $item->name }}</td>
+                                <td class="font-semibold">{{ $item->pivot->item_name ?? $item->name }}</td>
                                 <td>
                                     <span class="badge badge-soft {{ $item->pivot->is_addon ? 'badge-info' : 'badge-ghost' }}">
                                         {{ $item->pivot->is_addon ? __('Add-on') : __('Package item') }}

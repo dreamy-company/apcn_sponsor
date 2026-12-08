@@ -113,7 +113,7 @@
                                     <div class="text-xs font-semibold text-base-content/60">{{ $deal->deal_number }}</div>
                                     <a href="{{ route('public.report.sponsor', ['token' => $token, 'sponsor' => $deal->sponsor_id]) }}" class="link link-primary font-bold" wire:navigate>{{ $deal->sponsor->company_name }}</a>
                                 </div>
-                                <x-tier-badge :package="$deal->package" />
+                                <x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" />
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <span>{{ __('Committed') }}: <strong class="tabular-nums">{{ $deal->money($deal->final_price) }}</strong></span>
@@ -144,7 +144,7 @@
                                     <td>
                                         <a href="{{ route('public.report.sponsor', ['token' => $token, 'sponsor' => $deal->sponsor_id]) }}" class="link link-primary" wire:navigate>{{ $deal->sponsor->company_name }}</a>
                                     </td>
-                                    <td><x-tier-badge :package="$deal->package" /></td>
+                                    <td><x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" /></td>
                                     <td class="whitespace-nowrap text-right">{{ $deal->money($deal->final_price) }}</td>
                                     <td class="whitespace-nowrap text-right">{{ $deal->money(($deal->paid_total ?? 0)) }}</td>
                                 </tr>
@@ -170,7 +170,7 @@
                                     <div class="text-xs font-semibold text-base-content/60">{{ $deal->deal_number }}</div>
                                     <a href="{{ route('public.report.sponsor', ['token' => $token, 'sponsor' => $deal->sponsor_id]) }}" class="link link-primary font-bold" wire:navigate>{{ $deal->sponsor->company_name }}</a>
                                 </div>
-                                <x-tier-badge :package="$deal->package" />
+                                <x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" />
                             </div>
                             <div class="text-end text-sm font-bold tabular-nums">
                                 {{ $deal->money($deal->final_price) }}
@@ -199,7 +199,7 @@
                                     <td>
                                         <a href="{{ route('public.report.sponsor', ['token' => $token, 'sponsor' => $deal->sponsor_id]) }}" class="link link-primary" wire:navigate>{{ $deal->sponsor->company_name }}</a>
                                     </td>
-                                    <td><x-tier-badge :package="$deal->package" /></td>
+                                    <td><x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" /></td>
                                     <td class="whitespace-nowrap text-right">{{ $deal->money($deal->final_price) }}</td>
                                 </tr>
                             @empty

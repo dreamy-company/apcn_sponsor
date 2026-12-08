@@ -23,6 +23,8 @@ use Illuminate\Support\Carbon;
  * @property int $doctor_id
  * @property int $sponsor_id
  * @property int|null $package_id
+ * @property string|null $package_name Package name as agreed (snapshot).
+ * @property string|null $package_price Package price as agreed, in the deal currency (snapshot).
  * @property string $final_price
  * @property Currency $currency Proposal currency of every amount on the deal (never converted).
  * @property DealStatus $status
@@ -54,12 +56,20 @@ class Deal extends Model
         return $this->belongsTo(Package::class);
     }
 
+    /**
+     * Package name as agreed; falls back to the live catalog for deals without a snapshot.
+     */
+    public function packageLabel(): ?string
+    {
+        return $this->package_name ?? $this->package?->name;
+    }
+
     /** @return BelongsToMany<Item, $this, DealItem> */
     public function items(): BelongsToMany
     {
         return $this->belongsToMany(Item::class, 'deal_items')
             ->using(DealItem::class)
-            ->withPivot(['is_addon', 'custom_price', 'quantity'])
+            ->withPivot(['item_name', 'unit_price', 'requires_material', 'is_addon', 'custom_price', 'quantity'])
             ->withTimestamps();
     }
 

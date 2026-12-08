@@ -17,7 +17,7 @@ class GenerateMaterialDeadlines
         $deal = $event->deal->load('items');
 
         foreach ($deal->items as $item) {
-            if (! $item->requires_material) {
+            if (! ($item->pivot->requires_material ?? $item->requires_material)) {
                 continue;
             }
 
@@ -28,11 +28,12 @@ class GenerateMaterialDeadlines
             }
 
             $quantity = (int) ($item->pivot->quantity ?? 0);
+            $name = $item->pivot->item_name ?? $item->name;
 
             MaterialDeadline::create([
                 'deal_id' => $deal->id,
                 'item_id' => $item->id,
-                'material_name' => $quantity > 1 ? "{$item->name} × {$quantity}" : $item->name,
+                'material_name' => $quantity > 1 ? "{$name} × {$quantity}" : $name,
                 'due_date' => null,
                 'status' => MaterialStatus::Pending,
             ]);

@@ -126,7 +126,7 @@
                             </span>
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
-                            <x-tier-badge :package="$deal->package" />
+                            <x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" />
                             <div class="text-end">
                                 <div class="font-bold tabular-nums">{{ $deal->money($deal->final_price) }}</div>
                                 @if ((float) $deal->paid_total > 0)
@@ -162,7 +162,7 @@
                                 </td>
                                 <td>{{ $deal->sponsor->company_name }}</td>
                                 <td class="hidden xl:table-cell">{{ $deal->doctor->name }}</td>
-                                <td><x-tier-badge :package="$deal->package" /></td>
+                                <td><x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" /></td>
                                 <td class="whitespace-nowrap">{{ $deal->money($deal->final_price) }}</td>
                                 <td class="hidden xl:table-cell whitespace-nowrap">
                                     @if ((float) $deal->paid_total > 0)

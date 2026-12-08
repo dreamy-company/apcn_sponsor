@@ -44,7 +44,7 @@
                             </span>
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <x-tier-badge :package="$deal->package" />
+                            <x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" />
                             <span class="font-bold tabular-nums">{{ $deal->money($deal->final_price) }}</span>
                         </div>
                         <x-deal-notes-cell :deal="$deal" />
@@ -76,7 +76,7 @@
                                 </td>
                                 <td>{{ $deal->sponsor->company_name }}</td>
                                 <td class="lg:hidden xl:table-cell">{{ $deal->doctor->name }}</td>
-                                <td><x-tier-badge :package="$deal->package" /></td>
+                                <td><x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" /></td>
                                 <td>{{ $deal->money($deal->final_price) }}</td>
                                 <td>
                                     <span class="badge badge-soft {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">

@@ -8,6 +8,7 @@ use App\Enums\DealStatus;
 use App\Models\Deal;
 use App\Models\Sponsor;
 use App\Support\ActivityLogger;
+use App\Support\DealSnapshot;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -60,6 +61,7 @@ class CreateDealAction
             }
 
             $this->syncItems($deal, $data->items);
+            DealSnapshot::capture($deal);
             ActivityLogger::logItemChanges($deal, []);
 
             foreach ($data->paymentTerms as $term) {

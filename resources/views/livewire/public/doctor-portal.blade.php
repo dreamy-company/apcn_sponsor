@@ -20,7 +20,7 @@
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="font-extrabold">{{ $deal->sponsor->company_name }}</span>
-                                    <x-tier-badge :package="$deal->package" />
+                                    <x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" />
                                 </div>
                                 <div class="text-xs text-base-content/50">{{ $deal->deal_number }}</div>
                             </div>

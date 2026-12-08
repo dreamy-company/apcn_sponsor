@@ -10,6 +10,7 @@ use App\Models\Item;
 use App\Models\Package;
 use App\Services\QuotaService;
 use App\Support\ActivityLogger;
+use App\Support\DealSnapshot;
 use Illuminate\Support\Facades\DB;
 
 class FinalizeDealAction
@@ -43,6 +44,9 @@ class FinalizeDealAction
             $deal->load(['package', 'items']);
 
             $this->assertQuotaAvailable($deal);
+
+            // Freeze the catalog as agreed: later package/item edits never touch this deal.
+            DealSnapshot::capture($deal);
 
             $deal->update(['status' => DealStatus::Finalized]);
 

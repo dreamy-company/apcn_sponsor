@@ -10,6 +10,7 @@ use App\Models\Deal;
 use App\Models\PaymentTerm;
 use App\Models\Sponsor;
 use App\Support\ActivityLogger;
+use App\Support\DealSnapshot;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -69,6 +70,7 @@ class UpdateDealAction
 
             $itemsBefore = ActivityLogger::dealItemLabels($deal);
             $this->syncItems($deal, $data->items);
+            DealSnapshot::capture($deal);
             ActivityLogger::logItemChanges($deal, $itemsBefore);
 
             $this->syncPaymentTerms($deal, $data->paymentTerms);
