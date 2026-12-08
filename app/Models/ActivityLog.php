@@ -47,6 +47,7 @@ class ActivityLog extends Model
         'payment_term.updated' => 'Payment term updated',
         'payment_term.deleted' => 'Payment term removed',
         'payment_term.restructured' => 'Payment terms restructured',
+        'payment_term.invoice_issued' => 'Invoice issued',
         'payment_term.proof_uploaded' => 'Transfer proof uploaded',
         'payment_term.proof_removed' => 'Transfer proof removed',
         'material_deadline.created' => 'Material added to checklist',

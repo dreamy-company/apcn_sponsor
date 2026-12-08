@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\InvoiceController;
 use App\Livewire\Catalog\CatalogItemForm;
 use App\Livewire\Catalog\CatalogItemIndex;
 use App\Livewire\Catalog\CatalogItemShow;
@@ -44,6 +45,7 @@ Route::middleware(['auth', 'role:j4u'])->group(function () {
     Route::get('/deals/create', DealForm::class)->name('deals.create');
     Route::get('/deals/{deal}/edit', DealForm::class)->name('deals.edit');
     Route::get('/deals/{deal}/terms', DealTerms::class)->name('deals.terms');
+    Route::get('/deals/{deal}/terms/{term}/invoice', [InvoiceController::class, 'download'])->name('deals.invoice');
 
     Route::get('/deals/{deal}', DealShow::class)->name('deals.show');
 

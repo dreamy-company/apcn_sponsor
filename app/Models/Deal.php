@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string $final_price
  * @property Currency $currency Proposal currency of every amount on the deal (never converted).
  * @property DealStatus $status
+ * @property int $last_invoice_number Per-deal invoice counter (only grows).
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

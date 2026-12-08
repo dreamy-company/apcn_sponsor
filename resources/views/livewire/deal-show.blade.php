@@ -283,6 +283,11 @@
                             </div>
                             <div class="shrink-0 text-end">
                                 <div class="font-bold tabular-nums">{{ $deal->money($term->amount) }}</div>
+                                @if (auth()->user()->isJ4u())
+                                    <a href="{{ route('deals.invoice', [$deal, $term]) }}" class="link link-primary inline-flex items-center gap-1 text-xs">
+                                        <x-icon name="o-document-arrow-down" class="h-3.5 w-3.5" /> {{ $term->invoice_number ?? __('Invoice PDF') }}
+                                    </a>
+                                @endif
                                 <div class="mt-1">
                                     @if (auth()->user()->isJ4u() && $term->status === \App\Enums\PaymentStatus::Pending)
                                         <x-button
@@ -346,7 +351,14 @@
                             <tr wire:key="term-{{ $term->id }}">
                                 <td class="font-semibold">{{ $term->description }}</td>
                                 <td>{{ $term->due_date->format('d M Y') }}</td>
-                                <td>{{ $deal->money($term->amount) }}</td>
+                                <td>
+                                    <div>{{ $deal->money($term->amount) }}</div>
+                                    @if (auth()->user()->isJ4u())
+                                        <a href="{{ route('deals.invoice', [$deal, $term]) }}" class="link link-primary inline-flex items-center gap-1 text-xs">
+                                            <x-icon name="o-document-arrow-down" class="h-3.5 w-3.5" /> {{ $term->invoice_number ?? __('Invoice PDF') }}
+                                        </a>
+                                    @endif
+                                </td>
                                 <td>
                                     @if (auth()->user()->isJ4u() && $term->status === \App\Enums\PaymentStatus::Pending)
                                         <x-button

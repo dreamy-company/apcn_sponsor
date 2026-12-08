@@ -4,6 +4,7 @@
             <li><a href="{{ route('profile.edit') }}" wire:navigate @class(['mary-active-menu bg-base-300' => request()->routeIs('profile.edit')])>{{ __('Profile') }}</a></li>
             <li><a href="{{ route('security.edit') }}" wire:navigate @class(['mary-active-menu bg-base-300' => request()->routeIs('security.edit')])>{{ __('Security') }}</a></li>
             <li><a href="{{ route('appearance.edit') }}" wire:navigate @class(['mary-active-menu bg-base-300' => request()->routeIs('appearance.edit')])>{{ __('Appearance') }}</a></li>
+            <li><a href="{{ route('invoice-settings.edit') }}" wire:navigate @class(['mary-active-menu bg-base-300' => request()->routeIs('invoice-settings.edit')])>{{ __('Invoice') }}</a></li>
         </ul>
     </div>
 

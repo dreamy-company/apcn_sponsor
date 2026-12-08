@@ -23,6 +23,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * @property Carbon $due_date
  * @property string $amount
  * @property PaymentStatus $status
+ * @property string|null $invoice_number INV-<deal number>-NN, given on first issue.
+ * @property Carbon|null $invoice_issued_at
  * @property string|null $proof_disk
  * @property string|null $proof_path
  * @property string|null $proof_original_name
@@ -87,6 +89,7 @@ class PaymentTerm extends Model
         return [
             'status' => PaymentStatus::class,
             'due_date' => 'date',
+            'invoice_issued_at' => 'date',
             'amount' => 'decimal:2',
             'proof_size' => 'integer',
         ];
