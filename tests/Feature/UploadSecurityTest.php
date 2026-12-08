@@ -113,7 +113,7 @@ class UploadSecurityTest extends TestCase
 
         Livewire::test(DealShow::class, ['deal' => $term->deal])
             ->set("proofUploads.{$term->id}", UploadedFile::fake()->image('bukti.png'))
-            ->call('uploadProof', $term->id)
+            ->set('reason', 'Test reason')->call('uploadProof', $term->id)
             ->assertHasNoErrors();
 
         $term->refresh();

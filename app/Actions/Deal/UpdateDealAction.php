@@ -2,6 +2,7 @@
 
 namespace App\Actions\Deal;
 
+use App\DTOs\Activity\ActivityContext;
 use App\DTOs\Deal\DealData;
 use App\Enums\DealStatus;
 use App\Exceptions\DealNotEditableException;
@@ -20,9 +21,9 @@ class UpdateDealAction
      *
      * @throws DealNotEditableException when the deal is no longer a draft (BR-05).
      */
-    public function execute(Deal $deal, DealData $data): Deal
+    public function execute(Deal $deal, DealData $data, ActivityContext $context): Deal
     {
-        return DB::transaction(function () use ($deal, $data): Deal {
+        return ActivityLogger::withContext($context, fn (): Deal => DB::transaction(function () use ($deal, $data): Deal {
             // Re-read the status under a row lock so a deal finalized in
             // another tab cannot be edited afterwards.
             $current = Deal::whereKey($deal->id)->lockForUpdate()->first(['id', 'status']);
@@ -57,7 +58,12 @@ class UpdateDealAction
 
             // Clean up the previous sponsor if it is now orphaned.
             if ($previousSponsorId !== $sponsor->id) {
-                Sponsor::whereKey($previousSponsorId)->whereDoesntHave('deals')->delete();
+                // A sponsor with its own notes or ledger entries is kept: that history must stay.
+                Sponsor::whereKey($previousSponsorId)
+                    ->whereDoesntHave('deals')
+                    ->whereDoesntHave('notes')
+                    ->whereDoesntHave('activityLogs')
+                    ->delete();
             }
 
             $itemsBefore = ActivityLogger::dealItemLabels($deal);
@@ -67,7 +73,7 @@ class UpdateDealAction
             $this->syncPaymentTerms($deal, $data->paymentTerms);
 
             return $deal;
-        });
+        }));
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Deal;
 
+use App\DTOs\Activity\ActivityContext;
 use App\Models\PaymentTerm;
 use App\Support\ActivityLogger;
 use Illuminate\Support\Facades\DB;
@@ -12,9 +13,9 @@ class DeletePaymentProofAction
     /**
      * Remove a payment term's transfer proof (file + columns).
      */
-    public function execute(PaymentTerm $paymentTerm): void
+    public function execute(PaymentTerm $paymentTerm, ActivityContext $context): void
     {
-        DB::transaction(function () use ($paymentTerm): void {
+        ActivityLogger::withContext($context, fn () => DB::transaction(function () use ($paymentTerm): void {
             if ($paymentTerm->proof_path !== null) {
                 Storage::disk($paymentTerm->proof_disk ?? 'public')->delete($paymentTerm->proof_path);
             }
@@ -27,6 +28,6 @@ class DeletePaymentProofAction
             ]);
 
             ActivityLogger::log($paymentTerm->deal_id, 'payment_term.proof_removed');
-        });
+        }));
     }
 }

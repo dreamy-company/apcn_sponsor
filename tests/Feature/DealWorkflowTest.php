@@ -82,7 +82,7 @@ class DealWorkflowTest extends TestCase
         $deal->items()->attach([$materialItem->id, $plainItem->id]);
 
         Livewire::test(DealShow::class, ['deal' => $deal])
-            ->call('finalize');
+            ->set('reason', 'Test reason')->call('finalize');
 
         $this->assertSame(DealStatus::Finalized, $deal->fresh()->status);
 
@@ -103,7 +103,7 @@ class DealWorkflowTest extends TestCase
         ]);
 
         Livewire::test(DealShow::class, ['deal' => $deal])
-            ->call('markPaymentPaid', $term->id);
+            ->set('reason', 'Test reason')->call('markPaymentPaid', $term->id);
 
         $this->assertSame(PaymentStatus::Paid, $term->fresh()->status);
 
@@ -121,7 +121,7 @@ class DealWorkflowTest extends TestCase
         $deadline = MaterialDeadline::factory()->create(['deal_id' => $deal->id]);
 
         Livewire::test(DealShow::class, ['deal' => $deal])
-            ->call('markMaterialReceived', $deadline->id);
+            ->set('reason', 'Test reason')->call('markMaterialReceived', $deadline->id);
 
         $this->assertSame(MaterialStatus::Received, $deadline->fresh()->status);
         $this->assertNotNull($deadline->fresh()->received_at);

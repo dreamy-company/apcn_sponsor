@@ -5,6 +5,8 @@ namespace App\Livewire\Sponsors;
 use App\Actions\Deal\DeleteDealAssetAction;
 use App\Actions\Deal\StoreDealAssetAction;
 use App\Enums\PaymentStatus;
+use App\Livewire\Concerns\WithActivityReason;
+use App\Models\ActivityLog;
 use App\Models\Deal;
 use App\Models\DealAsset;
 use App\Models\Package;
@@ -12,6 +14,7 @@ use App\Models\Sponsor;
 use App\Services\DealAssetArchiver;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -21,7 +24,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SponsorShow extends Component
 {
-    use Toast, WithFileUploads;
+    use Toast, WithActivityReason, WithFileUploads;
 
     public Sponsor $sponsor;
 
@@ -45,6 +48,22 @@ class SponsorShow extends Component
 
         $this->sponsor = $sponsor;
     }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function reasonActions(): array
+    {
+        return [
+            'deleteAsset' => __('Remove this asset?'),
+        ];
+    }
+
+    /**
+     * The timeline is rendered from the database; re-render after a note.
+     */
+    #[On('note-added')]
+    public function refreshActivity(): void {}
 
     public function uploadAssets(int $dealId): void
     {
@@ -72,7 +91,9 @@ class SponsorShow extends Component
     {
         $this->authorizeJ4u();
 
-        app(DeleteDealAssetAction::class)->execute($this->sponsorAsset($assetId));
+        app(DeleteDealAssetAction::class)->execute($this->sponsorAsset($assetId), $this->activityContext());
+
+        $this->closeReasonModal();
 
         $this->success(__('Asset removed.'));
     }
@@ -115,7 +136,17 @@ class SponsorShow extends Component
             ->sortBy('name')
             ->values();
 
+        // The sponsor's own entries plus every entry of its deals, newest first.
+        $activityLogs = ActivityLog::query()
+            ->where('sponsor_id', $this->sponsor->id)
+            ->orWhereIn('deal_id', $deals->modelKeys())
+            ->with(['user', 'deal'])
+            ->latest('id')
+            ->limit(200)
+            ->get();
+
         return view('livewire.sponsors.sponsor-show', [
+            'activityLogs' => $activityLogs,
             'deals' => $deals,
             'items' => $items,
             'totalValue' => $deals->sum(fn (Deal $d): float => (float) $d->final_price),

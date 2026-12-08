@@ -4,7 +4,9 @@ namespace Database\Seeders\Local;
 
 use App\Actions\Deal\CreateDealAction;
 use App\Actions\Deal\FinalizeDealAction;
+use App\DTOs\Activity\ActivityContext;
 use App\DTOs\Deal\DealData;
+use App\Enums\NoteChannel;
 use App\Models\Deal;
 use App\Models\Item;
 use App\Models\Package;
@@ -154,7 +156,11 @@ class DealSeeder extends Seeder
             ));
 
             if ($plan['finalize']) {
-                $finalize->execute($deal);
+                $finalize->execute($deal, new ActivityContext(
+                    'Sponsor confirmed the proposal.',
+                    null,
+                    NoteChannel::WhatsApp,
+                ));
             }
         }
     }

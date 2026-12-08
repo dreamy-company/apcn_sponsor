@@ -11,8 +11,10 @@ use App\Actions\Deal\SetMaterialDueDateAction;
 use App\Actions\Deal\StoreDealAssetAction;
 use App\Actions\Deal\UploadPaymentProofAction;
 use App\Enums\MaterialStatus;
+use App\Enums\NoteSection;
 use App\Enums\PaymentStatus;
 use App\Exceptions\QuotaExceededException;
+use App\Livewire\Concerns\WithActivityReason;
 use App\Models\Deal;
 use App\Models\DealAsset;
 use App\Models\MaterialDeadline;
@@ -20,6 +22,7 @@ use App\Models\PaymentTerm;
 use App\Services\DealAssetArchiver;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -29,7 +32,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DealShow extends Component
 {
-    use Toast, WithFileUploads;
+    use Toast, WithActivityReason, WithFileUploads;
 
     public Deal $deal;
 
@@ -41,6 +44,9 @@ class DealShow extends Component
 
     /** @var array<int, TemporaryUploadedFile> Transfer proof uploads, keyed by payment term id. */
     public array $proofUploads = [];
+
+    /** Activity timeline filter: a NoteSection value, or '' for everything. */
+    public string $logSection = '';
 
     public function mount(Deal $deal): void
     {
@@ -58,18 +64,44 @@ class DealShow extends Component
         ]);
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function reasonActions(): array
+    {
+        return [
+            'finalize' => __('Finalize this deal? The material checklist will be generated.'),
+            'deleteAsset' => __('Remove this asset?'),
+            'markPaymentPaid' => __('Mark this term as paid?'),
+            'uploadProof' => __('Upload this transfer proof?'),
+            'deleteProof' => __('Remove this transfer proof?'),
+            'markMaterialReceived' => __('Mark this material as received?'),
+            'setMaterialDueDate' => __('Change this material due date?'),
+        ];
+    }
+
+    #[On('note-added')]
+    public function refreshActivity(): void
+    {
+        $this->deal->load('activityLogs.user');
+    }
+
     public function finalize(): void
     {
         $this->authorizeJ4u();
 
+        $context = $this->activityContext();
+
         try {
-            app(FinalizeDealAction::class)->execute($this->deal);
+            app(FinalizeDealAction::class)->execute($this->deal, $context);
         } catch (QuotaExceededException $e) {
+            $this->closeReasonModal();
             $this->error($e->getMessage());
 
             return;
         }
 
+        $this->closeReasonModal();
         $this->deal->refresh();
 
         $this->success(__('Deal finalized — material checklist generated.'));
@@ -105,9 +137,10 @@ class DealShow extends Component
         $asset = DealAsset::findOrFail($assetId);
         abort_unless($asset->deal_id === $this->deal->id, 403);
 
-        app(DeleteDealAssetAction::class)->execute($asset);
+        app(DeleteDealAssetAction::class)->execute($asset, $this->activityContext());
 
-        $this->deal->load('assets.uploadedBy');
+        $this->closeReasonModal();
+        $this->deal->load('assets.uploadedBy', 'activityLogs.user');
 
         $this->success(__('Asset removed.'));
     }
@@ -144,9 +177,28 @@ class DealShow extends Component
         $term = PaymentTerm::findOrFail($paymentTermId);
         abort_unless($term->deal_id === $this->deal->id, 403);
 
-        app(MarkPaymentTermPaidAction::class)->execute($term);
+        app(MarkPaymentTermPaidAction::class)->execute($term, $this->activityContext());
 
+        $this->closeReasonModal();
         $this->deal->refresh();
+
+        $this->success(__('Payment term marked as paid.'));
+    }
+
+    /**
+     * Check the chosen file first, then ask why before storing it.
+     */
+    public function requestProofUpload(int $paymentTermId): void
+    {
+        $this->authorizeJ4u();
+
+        $this->dealPaymentTerm($paymentTermId);
+
+        $this->validate([
+            "proofUploads.$paymentTermId" => ['required', 'file', 'max:51200', 'mimes:jpg,jpeg,png,webp,pdf'],
+        ]);
+
+        $this->askReason('uploadProof', $paymentTermId);
     }
 
     public function uploadProof(int $paymentTermId): void
@@ -159,10 +211,11 @@ class DealShow extends Component
             "proofUploads.$paymentTermId" => ['required', 'file', 'max:51200', 'mimes:jpg,jpeg,png,webp,pdf'],
         ]);
 
-        app(UploadPaymentProofAction::class)->execute($term, $this->proofUploads[$paymentTermId]);
+        app(UploadPaymentProofAction::class)->execute($term, $this->proofUploads[$paymentTermId], $this->activityContext());
 
         unset($this->proofUploads[$paymentTermId]);
-        $this->deal->load('paymentTerms');
+        $this->closeReasonModal();
+        $this->deal->load('paymentTerms', 'activityLogs.user');
 
         $this->success(__('Transfer proof uploaded.'));
     }
@@ -171,9 +224,10 @@ class DealShow extends Component
     {
         $this->authorizeJ4u();
 
-        app(DeletePaymentProofAction::class)->execute($this->dealPaymentTerm($paymentTermId));
+        app(DeletePaymentProofAction::class)->execute($this->dealPaymentTerm($paymentTermId), $this->activityContext());
 
-        $this->deal->load('paymentTerms');
+        $this->closeReasonModal();
+        $this->deal->load('paymentTerms', 'activityLogs.user');
 
         $this->success(__('Transfer proof removed.'));
     }
@@ -192,9 +246,12 @@ class DealShow extends Component
         $deadline = MaterialDeadline::findOrFail($materialDeadlineId);
         abort_unless($deadline->deal_id === $this->deal->id, 403);
 
-        app(MarkMaterialReceivedAction::class)->execute($deadline);
+        app(MarkMaterialReceivedAction::class)->execute($deadline, $this->activityContext());
 
+        $this->closeReasonModal();
         $this->deal->refresh();
+
+        $this->success(__('Material marked as received.'));
     }
 
     /**
@@ -212,13 +269,15 @@ class DealShow extends Component
         $validator = validator(['dueDate' => $dueDate], ['dueDate' => ['nullable', 'date_format:Y-m-d']]);
 
         if ($validator->fails()) {
+            $this->cancelReason();
             $this->error(__('Invalid due date.'));
 
             return;
         }
 
-        app(SetMaterialDueDateAction::class)->execute($deadline, $dueDate);
+        app(SetMaterialDueDateAction::class)->execute($deadline, $dueDate, $this->activityContext());
 
+        $this->closeReasonModal();
         $this->deal->load('materialDeadlines.item', 'activityLogs.user');
 
         $this->success($dueDate === null ? __('Due date cleared.') : __('Due date saved.'));
@@ -229,7 +288,15 @@ class DealShow extends Component
         $paymentTerms = $this->deal->paymentTerms;
         $materialDeadlines = $this->deal->materialDeadlines;
 
+        $activityLogs = $this->deal->activityLogs->sortByDesc('id')->values();
+
+        if (($section = NoteSection::tryFrom($this->logSection)) !== null) {
+            $activityLogs = $activityLogs->filter(fn ($log): bool => $log->section() === $section)->values();
+        }
+
         return view('livewire.deal-show', [
+            'activityLogs' => $activityLogs,
+            'noteSections' => NoteSection::cases(),
             'totalPaid' => $paymentTerms->where('status', PaymentStatus::Paid)->sum('amount'),
             'totalTerms' => $paymentTerms->sum('amount'),
             'materialReceived' => $materialDeadlines->where('status', MaterialStatus::Received)->count(),

@@ -47,6 +47,7 @@
                             <x-tier-badge :package="$deal->package" />
                             <span class="font-bold tabular-nums">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</span>
                         </div>
+                        <x-deal-notes-cell :deal="$deal" />
                     </div>
                 @empty
                     <div class="py-6 text-center text-sm text-base-content/50">{{ __('No deals found.') }}</div>
@@ -64,6 +65,7 @@
                             <th>{{ __('Level') }}</th>
                             <th>{{ __('Final Price') }}</th>
                             <th>{{ __('Status') }}</th>
+                            <th>{{ __('Notes') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -81,10 +83,11 @@
                                         {{ $deal->status->label() }}
                                     </span>
                                 </td>
+                                <td class="max-w-56"><x-deal-notes-cell :deal="$deal" /></td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center text-base-content/50">{{ __('No deals found.') }}</td>
+                                <td colspan="7" class="text-center text-base-content/50">{{ __('No deals found.') }}</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -92,4 +95,22 @@
             </div>
         </x-card>
     </div>
+
+    {{-- All notes of one deal (every section), with "add note" --}}
+    <x-modal
+        wire:model="showNotesModal"
+        x-on:close="$wire.closeNotes()"
+        :title="$notesDeal ? __('Notes · :number', ['number' => $notesDeal->deal_number]) : __('Notes')"
+        :subtitle="$notesDeal?->sponsor->company_name"
+        box-class="max-w-2xl"
+    >
+        @if ($notesDeal)
+            <livewire:notes.notes-panel :notable="$notesDeal" section="all" :key="'list-notes-'.$notesDeal->id" />
+
+            <div class="mt-4 flex justify-between gap-2">
+                <x-button :label="__('Open deal')" icon="o-arrow-top-right-on-square" :link="route('deals.show', $notesDeal)" class="btn-ghost btn-sm" />
+                <x-button :label="__('Close')" type="button" class="btn-sm" wire:click="closeNotes" />
+            </div>
+        @endif
+    </x-modal>
 </section>

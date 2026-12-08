@@ -3,7 +3,10 @@
 namespace App\Providers;
 
 use App\Http\Middleware\EnsureUserRole;
+use App\Models\Deal;
+use App\Models\Sponsor;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +29,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Stable aliases for polymorphic notes (not class names, which move).
+        Relation::morphMap([
+            'deal' => Deal::class,
+            'sponsor' => Sponsor::class,
+        ]);
 
         // Re-apply the route's role check on every Livewire update request
         // (/livewire/update), not only on the initial page load — so action

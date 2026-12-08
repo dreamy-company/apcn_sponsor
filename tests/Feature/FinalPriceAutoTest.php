@@ -111,7 +111,7 @@ class FinalPriceAutoTest extends TestCase
         $deal = Deal::factory()->create(['package_id' => $this->package->id, 'final_price' => 4_000_000]);
         $deal->items()->attach($this->gala->id, ['is_addon' => true, 'custom_price' => 1_000_000, 'quantity' => 1]);
 
-        $form = Livewire::test(DealForm::class, ['deal' => $deal])
+        $form = Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->assertSet('finalPriceManual', true)
             ->assertSet('finalPrice', '4000000.00');
 
@@ -124,7 +124,7 @@ class FinalPriceAutoTest extends TestCase
         $deal = Deal::factory()->create(['package_id' => $this->package->id, 'final_price' => 6_000_000]);
         $deal->items()->attach($this->gala->id, ['is_addon' => true, 'custom_price' => 1_000_000, 'quantity' => 1]);
 
-        $form = Livewire::test(DealForm::class, ['deal' => $deal])
+        $form = Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->assertSet('finalPriceManual', false);
 
         $form->set($this->field($form, $this->banner, 'checked'), true)

@@ -48,7 +48,7 @@ class DealEditSafetyTest extends TestCase
         $this->expectException(DealNotEditableException::class);
 
         try {
-            app(UpdateDealAction::class)->execute($deal, $this->data($deal, finalPrice: '1'));
+            app(UpdateDealAction::class)->execute($deal, $this->data($deal, finalPrice: '1'), $this->reason());
         } finally {
             $this->assertEquals('500.00', $deal->fresh()->final_price);
         }
@@ -58,7 +58,7 @@ class DealEditSafetyTest extends TestCase
     {
         $deal = $this->draftWithItem(['final_price' => 500]);
 
-        $form = Livewire::test(DealForm::class, ['deal' => $deal]);
+        $form = Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason');
 
         // Finalized in another tab after the form was opened.
         Deal::whereKey($deal->id)->update(['status' => DealStatus::Finalized->value]);
@@ -75,7 +75,7 @@ class DealEditSafetyTest extends TestCase
     {
         $deal = $this->draftWithItem(['final_price' => 500]);
 
-        Livewire::test(DealForm::class, ['deal' => $deal])
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->set('finalPrice', '750')
             ->call('save')
             ->assertHasNoErrors()
@@ -101,7 +101,7 @@ class DealEditSafetyTest extends TestCase
             'proof_original_name' => 'proof.pdf',
         ]);
 
-        Livewire::test(DealForm::class, ['deal' => $deal])
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->set('paymentTerms.0.description', 'DP 50% (revised)')
             ->call('save')
             ->assertHasNoErrors();
@@ -130,7 +130,7 @@ class DealEditSafetyTest extends TestCase
             'proof_path' => 'payment-proofs/1/old.pdf',
         ]);
 
-        $form = Livewire::test(DealForm::class, ['deal' => $deal]);
+        $form = Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason');
         $index = collect($form->get('paymentTerms'))->search(fn (array $t): bool => $t['id'] === $drop->id);
 
         $form->call('removePaymentTerm', $index)
@@ -148,7 +148,7 @@ class DealEditSafetyTest extends TestCase
         $deal = $this->draftWithItem();
         $foreign = PaymentTerm::factory()->create(['description' => 'Other deal', 'amount' => 999]);
 
-        Livewire::test(DealForm::class, ['deal' => $deal])
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->set('paymentTerms', [
                 ['id' => null, 'description' => 'Brand new', 'due_date' => '2027-01-10', 'amount' => '100'],
                 ['id' => $foreign->id, 'description' => 'Tampered', 'due_date' => '2027-02-10', 'amount' => '1'],

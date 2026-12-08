@@ -52,7 +52,7 @@ class FormBehaviorTest extends TestCase
         $deal->items()->attach(Item::factory()->create()->id, ['is_addon' => true, 'quantity' => 1]);
 
         // Edit mode allows jumping straight to the summary.
-        Livewire::test(DealForm::class, ['deal' => $deal])
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->call('goToStep', 4)
             ->set('companyName', '')
             ->call('save')
@@ -69,7 +69,7 @@ class FormBehaviorTest extends TestCase
         $deal = Deal::factory()->create(['package_id' => null]);
         $deal->items()->attach($item->id, ['is_addon' => true, 'quantity' => 1]);
 
-        Livewire::test(DealForm::class, ['deal' => $deal])
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->call('goToStep', 4)
             ->call('save')
             ->assertHasErrors('items')
@@ -82,7 +82,7 @@ class FormBehaviorTest extends TestCase
         $deal = Deal::factory()->create(['package_id' => null]);
         $deal->items()->attach(Item::factory()->create()->id, ['is_addon' => true, 'quantity' => 1]);
 
-        Livewire::test(DealForm::class, ['deal' => $deal])
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->call('goToStep', 4)
             ->set('paymentTerms', [['id' => null, 'description' => '', 'due_date' => '', 'amount' => '']])
             ->call('save')
@@ -132,7 +132,7 @@ class FormBehaviorTest extends TestCase
         $deal = Deal::factory()->create(['package_id' => null]);
         $deal->items()->attach(Item::factory()->create()->id, ['is_addon' => true, 'quantity' => 1]);
 
-        Livewire::test(DealForm::class, ['deal' => $deal])
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->call('save')
             ->assertRedirect(route('deals.show', $deal));
 
@@ -156,7 +156,7 @@ class FormBehaviorTest extends TestCase
 
         $deal = Deal::factory()->create(['package_id' => null]);
 
-        Livewire::test(DealForm::class, ['deal' => $deal])
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->call('goToStep', 4)
             ->assertSeeHtml('wire:target="save, assets"');
     }
@@ -168,7 +168,7 @@ class FormBehaviorTest extends TestCase
 
         Livewire::test(DealShow::class, ['deal' => $deal])
             ->assertSeeHtml('wire:target="uploadAssets, assets"')
-            ->assertSeeHtml('wire:target="uploadProof('.$term->id.'), proofUploads.'.$term->id.'"');
+            ->assertSeeHtml('wire:target="requestProofUpload('.$term->id.'), proofUploads.'.$term->id.'"');
 
         Livewire::test(SponsorShow::class, ['sponsor' => $deal->sponsor])
             ->assertSeeHtml('wire:target="uploadAssets('.$deal->id.'), dealAssets.'.$deal->id.'"');

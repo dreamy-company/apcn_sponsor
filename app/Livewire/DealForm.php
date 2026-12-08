@@ -6,11 +6,16 @@ use App\Actions\Deal\CreateDealAction;
 use App\Actions\Deal\StoreDealAssetAction;
 use App\Actions\Deal\UpdateDealAction;
 use App\Actions\Doctor\CreateDoctorAction;
+use App\Actions\Note\AddNoteAction;
 use App\Actions\Pic\CreatePicAction;
+use App\DTOs\Activity\ActivityContext;
 use App\DTOs\Deal\DealData;
 use App\DTOs\Doctor\DoctorData;
+use App\DTOs\Note\NoteData;
 use App\DTOs\Pic\PicData;
 use App\Enums\DealStatus;
+use App\Enums\NoteChannel;
+use App\Enums\NoteSection;
 use App\Enums\UserRole;
 use App\Exceptions\DealNotEditableException;
 use App\Models\Deal;
@@ -47,14 +52,15 @@ class DealForm extends Component
     /**
      * Fields owned by each wizard step (wildcards allowed). The single source
      * for both per-step validation and "which step shows this error".
-     * Step 4 (Summary) has no fields of its own.
+     * Step 4 (Summary) holds the reason for the change.
      *
      * @var array<int, list<string>>
      */
     private const STEP_FIELDS = [
-        1 => ['doctorId', 'companyName', 'picId', 'picName', 'picContact'],
+        1 => ['doctorId', 'companyName', 'picId', 'picName', 'picContact', 'draftNotes', 'draftNotes.*.body', 'draftNotes.*.source', 'draftNotes.*.channel', 'noteBody', 'noteSource', 'noteChannel'],
         2 => ['packageId', 'finalPrice', 'items', 'items.*.item_id', 'items.*.checked', 'items.*.quantity', 'items.*.custom_price', 'assets', 'assets.*'],
         3 => ['paymentTerms.*.id', 'paymentTerms.*.description', 'paymentTerms.*.due_date', 'paymentTerms.*.mode', 'paymentTerms.*.percent', 'paymentTerms.*.amount'],
+        4 => ['reason', 'reasonSource', 'reasonChannel'],
     ];
 
     public ?Deal $deal = null;
@@ -122,6 +128,28 @@ class DealForm extends Component
 
     /** @var array<int, TemporaryUploadedFile> */
     public array $assetUploads = [];
+
+    /**
+     * Notes typed on the Initiation step, saved (append-only) with the deal.
+     *
+     * @var list<array{body: string, source: string, channel: string}>
+     */
+    public array $draftNotes = [];
+
+    public string $noteBody = '';
+
+    public string $noteSource = '';
+
+    public string $noteChannel = '';
+
+    /** Why the deal is created/changed — required when editing, optional when creating. */
+    public string $reason = '';
+
+    /** Who the information came from, e.g. "Dr. Oriza". */
+    public string $reasonSource = '';
+
+    /** NoteChannel value, or '' when not given. */
+    public string $reasonChannel = '';
 
     public function mount(?Deal $deal = null): void
     {
@@ -326,6 +354,7 @@ class DealForm extends Component
     {
         if ($this->currentStep === 1) {
             $this->syncSelectedPic();
+            $this->flushNoteInput();
         }
 
         $rules = $this->rulesForStep($this->currentStep);
@@ -726,9 +755,53 @@ class DealForm extends Component
         $this->assets = array_values($this->assets);
     }
 
+    /**
+     * Queue a note on the Initiation step; it is stored when the deal is saved.
+     */
+    public function addDraftNote(): void
+    {
+        $this->validate([
+            'noteBody' => ['required', 'string', 'max:5000'],
+            'noteSource' => ['nullable', 'string', 'max:255'],
+            'noteChannel' => ['nullable', Rule::enum(NoteChannel::class)],
+        ]);
+
+        $this->draftNotes[] = [
+            'body' => trim($this->noteBody),
+            'source' => trim($this->noteSource),
+            'channel' => $this->noteChannel,
+        ];
+
+        $this->reset(['noteBody', 'noteSource', 'noteChannel']);
+    }
+
+    /**
+     * A note typed but not yet added is kept rather than silently dropped.
+     */
+    protected function flushNoteInput(): void
+    {
+        if (trim($this->noteBody) !== '') {
+            $this->addDraftNote();
+        }
+    }
+
+    public function removeDraftNote(int $index): void
+    {
+        unset($this->draftNotes[$index]);
+        $this->draftNotes = array_values($this->draftNotes);
+    }
+
     public function save(): void
     {
         $this->syncSelectedPic();
+
+        try {
+            $this->flushNoteInput();
+        } catch (ValidationException $e) {
+            $this->currentStep = 1;
+
+            throw $e;
+        }
 
         try {
             $validated = $this->validate();
@@ -778,8 +851,8 @@ class DealForm extends Component
 
         try {
             $deal = $this->deal
-                ? app(UpdateDealAction::class)->execute($this->deal, $data)
-                : app(CreateDealAction::class)->execute($data);
+                ? app(UpdateDealAction::class)->execute($this->deal, $data, ActivityContext::fromInput($this->reason, $this->reasonSource, $this->reasonChannel))
+                : app(CreateDealAction::class)->execute($data, ActivityContext::optional($this->reason, $this->reasonSource, $this->reasonChannel));
         } catch (DealNotEditableException $e) {
             // Finalized in another tab while this form was open: it concerns
             // the whole deal, so say it on screen whatever step is open.
@@ -792,7 +865,14 @@ class DealForm extends Component
         $uploaderId = auth()->id() !== null ? (int) auth()->id() : null;
 
         foreach ($this->assets as $file) {
-            app(StoreDealAssetAction::class)->execute($deal, $file, $uploaderId);
+            app(StoreDealAssetAction::class)->execute($deal, $file, $uploaderId, null, ActivityContext::optional($this->reason, $this->reasonSource, $this->reasonChannel));
+        }
+
+        foreach ($this->draftNotes as $note) {
+            app(AddNoteAction::class)->execute(
+                $deal,
+                NoteData::fromInput($note['body'], NoteSection::General->value, $note['source'], $note['channel']),
+            );
         }
 
         $message = $this->deal
@@ -888,6 +968,8 @@ class DealForm extends Component
             'itemsTaken' => $itemsTaken,
             'packagesTaken' => $packagesTaken,
             'priceBreakdown' => $this->priceBreakdown(),
+            'existingNotes' => $this->deal?->notes()->with('user')->latest('id')->get() ?? collect(),
+            'noteChannels' => NoteChannel::options(),
         ]);
     }
 
@@ -1008,6 +1090,14 @@ class DealForm extends Component
             // Only a typed percentage is validated; an amount term's derived share may exceed 100 (BR-03).
             'paymentTerms.*.percent' => ['exclude_unless:paymentTerms.*.mode,percent', 'required', 'numeric', 'min:0', 'max:100'],
             'paymentTerms.*.amount' => ['required', 'numeric', 'min:0'],
+            // Every change to an existing deal must say why; a new deal may.
+            'reason' => [$this->deal ? 'required' : 'nullable', 'string', 'max:2000'],
+            'draftNotes' => ['array'],
+            'draftNotes.*.body' => ['required', 'string', 'max:5000'],
+            'draftNotes.*.source' => ['nullable', 'string', 'max:255'],
+            'draftNotes.*.channel' => ['nullable', Rule::enum(NoteChannel::class)],
+            'reasonSource' => ['nullable', 'string', 'max:255'],
+            'reasonChannel' => ['nullable', Rule::enum(NoteChannel::class)],
         ];
     }
 }

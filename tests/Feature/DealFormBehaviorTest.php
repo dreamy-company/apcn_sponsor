@@ -205,7 +205,7 @@ class DealFormBehaviorTest extends TestCase
         $deal = Deal::factory()->create(['package_id' => null]);
         $deal->items()->attach($item->id, ['is_addon' => true, 'quantity' => 3, 'custom_price' => 1234]);
 
-        $form = Livewire::test(DealForm::class, ['deal' => $deal]);
+        $form = Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason');
         $index = $this->rowIndex($form, $item);
 
         $form->assertSet('maxVisited', 4)

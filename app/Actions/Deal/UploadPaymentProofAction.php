@@ -2,6 +2,7 @@
 
 namespace App\Actions\Deal;
 
+use App\DTOs\Activity\ActivityContext;
 use App\Models\PaymentTerm;
 use App\Support\ActivityLogger;
 use Illuminate\Http\UploadedFile;
@@ -13,9 +14,9 @@ class UploadPaymentProofAction
     /**
      * Store a transfer proof for a payment term, replacing any existing file.
      */
-    public function execute(PaymentTerm $paymentTerm, UploadedFile $file): PaymentTerm
+    public function execute(PaymentTerm $paymentTerm, UploadedFile $file, ActivityContext $context): PaymentTerm
     {
-        return DB::transaction(function () use ($paymentTerm, $file): PaymentTerm {
+        return ActivityLogger::withContext($context, fn (): PaymentTerm => DB::transaction(function () use ($paymentTerm, $file): PaymentTerm {
             if ($paymentTerm->proof_path !== null) {
                 Storage::disk($paymentTerm->proof_disk ?? 'public')->delete($paymentTerm->proof_path);
             }
@@ -36,6 +37,6 @@ class UploadPaymentProofAction
             ]);
 
             return $paymentTerm;
-        });
+        }));
     }
 }

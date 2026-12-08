@@ -37,7 +37,7 @@ class PaymentProofTest extends TestCase
 
         Livewire::test(DealShow::class, ['deal' => $term->deal])
             ->set("proofUploads.{$term->id}", UploadedFile::fake()->image('bukti.png'))
-            ->call('uploadProof', $term->id)
+            ->set('reason', 'Test reason')->call('uploadProof', $term->id)
             ->assertHasNoErrors();
 
         $term->refresh();
@@ -59,7 +59,7 @@ class PaymentProofTest extends TestCase
 
         Livewire::test(DealShow::class, ['deal' => $term->deal])
             ->set("proofUploads.{$term->id}", UploadedFile::fake()->create('transfer.pdf', 500, 'application/pdf'))
-            ->call('uploadProof', $term->id);
+            ->set('reason', 'Test reason')->call('uploadProof', $term->id);
 
         $term->refresh();
 
@@ -77,12 +77,12 @@ class PaymentProofTest extends TestCase
 
         Livewire::test(DealShow::class, ['deal' => $term->deal])
             ->set("proofUploads.{$term->id}", UploadedFile::fake()->image('bukti.png'))
-            ->call('uploadProof', $term->id);
+            ->set('reason', 'Test reason')->call('uploadProof', $term->id);
 
         $path = $term->refresh()->proof_path;
 
         Livewire::test(DealShow::class, ['deal' => $term->deal])
-            ->call('deleteProof', $term->id);
+            ->set('reason', 'Test reason')->call('deleteProof', $term->id);
 
         $term->refresh();
 
@@ -99,7 +99,7 @@ class PaymentProofTest extends TestCase
 
         Livewire::test(DealShow::class, ['deal' => $term->deal])
             ->set("proofUploads.{$term->id}", UploadedFile::fake()->create('malware.exe', 10))
-            ->call('uploadProof', $term->id)
+            ->set('reason', 'Test reason')->call('uploadProof', $term->id)
             ->assertHasErrors("proofUploads.{$term->id}");
 
         $this->assertFalse($term->refresh()->hasProof());

@@ -4,6 +4,7 @@ namespace Database\Seeders\Local;
 
 use App\Actions\Deal\MarkMaterialReceivedAction;
 use App\Actions\Deal\SetMaterialDueDateAction;
+use App\DTOs\Activity\ActivityContext;
 use App\Enums\MaterialStatus;
 use App\Models\Deal;
 use App\Models\MaterialDeadline;
@@ -45,10 +46,10 @@ class MaterialDeadlineSeeder extends Seeder
                     continue;
                 }
 
-                $setDueDate->execute($material, $dueDate->toDateString());
+                $setDueDate->execute($material, $dueDate->toDateString(), new ActivityContext('Deadline agreed with the sponsor.'));
 
                 if ($index % 4 === 0) {
-                    $markReceived->execute($material);
+                    $markReceived->execute($material, new ActivityContext('Material received via Google Drive.'));
                 }
             }
         }

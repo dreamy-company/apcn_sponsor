@@ -134,6 +134,60 @@
                                 />
                             </div>
                         </div>
+
+                        {{-- Notes: information from the doctors / sponsor, saved with the deal --}}
+                        <div class="mt-6 rounded-box border border-base-300 bg-base-200/40 p-4">
+                            <div class="flex items-center gap-2">
+                                <x-icon name="o-chat-bubble-left-ellipsis" class="size-4 text-base-content/50" />
+                                <span class="font-semibold">{{ __('Notes') }}</span>
+                                @if ($existingNotes->count() + count($draftNotes) > 0)
+                                    <span class="badge badge-soft badge-ghost badge-sm">{{ $existingNotes->count() + count($draftNotes) }}</span>
+                                @endif
+                            </div>
+                            <p class="mt-1 text-xs text-base-content/60">
+                                {{ __('e.g. Dokter A gave the sponsor, Dokter B supports another sponsor. New notes are saved with the deal and cannot be edited afterwards.') }}
+                            </p>
+
+                            @if ($existingNotes->isNotEmpty() || $draftNotes !== [])
+                                <ul class="mt-3 space-y-3">
+                                    @foreach ($draftNotes as $i => $note)
+                                        <li wire:key="draft-note-{{ $i }}" class="flex items-start gap-2 text-sm">
+                                            <div class="min-w-0 flex-1">
+                                                <p class="whitespace-pre-line break-words">{{ $note['body'] }}</p>
+                                                <p class="mt-0.5 text-xs text-base-content/50">
+                                                    <span class="badge badge-soft badge-warning badge-xs">{{ __('Not saved yet') }}</span>
+                                                    @if ($source = \App\Models\Note::describeSource($note['source'], \App\Enums\NoteChannel::tryFrom($note['channel'])))
+                                                        · {{ $source }}
+                                                    @endif
+                                                </p>
+                                            </div>
+                                            <x-button icon="o-x-mark" type="button" wire:click="removeDraftNote({{ $i }})" class="btn-ghost btn-xs btn-square" :aria-label="__('Remove')" />
+                                        </li>
+                                    @endforeach
+                                    @foreach ($existingNotes as $note)
+                                        <li wire:key="note-{{ $note->id }}" class="text-sm">
+                                            <p class="whitespace-pre-line break-words">{{ $note->body }}</p>
+                                            <p class="mt-0.5 text-xs text-base-content/50">
+                                                <span class="badge badge-soft badge-ghost badge-xs">{{ __($note->section->label()) }}</span>
+                                                {{ $note->user?->name ?? __('System') }} · {{ $note->created_at->format('d M Y H:i') }}
+                                                @if ($source = $note->sourceLabel())
+                                                    · {{ $source }}
+                                                @endif
+                                            </p>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+
+                            <div class="mt-3 space-y-3">
+                                <x-textarea wire:model="noteBody" :placeholder="__('Write a note...')" rows="2" />
+                                <div class="grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-start">
+                                    <x-input wire:model="noteSource" :placeholder="__('Source (who said it), e.g. Dr. Oriza')" />
+                                    <x-select wire:model="noteChannel" :options="$noteChannels" option-value="id" option-label="name" :placeholder="__('Channel')" />
+                                    <x-button :label="__('Add note')" icon="o-plus" type="button" wire:click="addDraftNote" spinner="addDraftNote" class="btn-outline btn-sm sm:mt-1" />
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     {{-- STEP 2 · Package & Items --}}
@@ -579,6 +633,17 @@
                                         </tbody>
                                     </table>
                                 </div>
+                            </div>
+
+                            {{-- Why (activity log). Required when editing an existing deal. --}}
+                            <div class="rounded-box border border-base-300 p-4">
+                                <span class="eyebrow text-base-content/50">{{ $deal ? __('Reason for change') : __('Remarks (optional)') }}</span>
+                                <p class="mt-1 mb-3 text-xs text-base-content/60">
+                                    {{ $deal
+                                        ? __('Recorded in the activity log with who and when, e.g. "Dr. Oriza said on WhatsApp the agreement changed".')
+                                        : __('Recorded in the activity log, e.g. where this deal came from.') }}
+                                </p>
+                                <x-reason-fields :required="(bool) $deal" />
                             </div>
                         </div>
                     </div>

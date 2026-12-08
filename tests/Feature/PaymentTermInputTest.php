@@ -137,7 +137,7 @@ class PaymentTermInputTest extends TestCase
         $deal = Deal::latest('id')->firstOrFail();
         $this->assertSame('700000000.00', $deal->paymentTerms()->sole()->amount);
 
-        Livewire::test(DealForm::class, ['deal' => $deal])
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->assertSet('paymentTerms.0.mode', 'amount')
             ->assertSet('paymentTerms.0.percent', '40');
     }

@@ -135,6 +135,8 @@ Requirements are tagged **FR-<n>**. Priority: **M** (must), **S** (should), **C*
 | FR-20 | M | Done | J4U shall be able to set or clear a pending material's `due_date` inline on the deal page (`SetMaterialDueDateAction`) and mark it `received` (with `received_at`). |
 | FR-21 | M | Done | **Payment tracker:** J4U shall toggle a payment term from `pending` to `paid` (`MarkPaymentTermPaidAction`) and attach/replace/remove a transfer proof (jpg, jpeg, png, webp, pdf). |
 | FR-22 | M | Done | **Activity ledger:** creates/updates of `Deal`, `PaymentTerm`, `MaterialDeadline` (observers) plus: payment-term deletion, item-set changes (`deal.items_updated`, before/after labels), asset upload/delete, transfer proof upload/remove, sponsor PIC changes (`sponsor.updated`) and sponsor merges (`sponsor.merged`). |
+| FR-34 | M | Done | **Notes:** J4U shall add notes to each section of a deal (General, Items, Assets, Payment Terms, Materials) and to a sponsor, recording the text, the source person (e.g. "Dr. Oriza") and the channel (WhatsApp, Email, Phone, Meeting, Other). Notes are **append-only** (BR-08) and each one writes a `note.added` ledger entry. Component `Notes\NotesPanel`, `AddNoteAction`. |
+| FR-35 | M | Done | **Reason for change:** finalizing, editing a deal, marking a term paid, uploading/removing a transfer proof, marking a material received, changing a material due date and removing an asset require a reason (with optional source + channel), entered in a modal or on the wizard's Summary step (BR-09). Creating a deal and uploading assets accept an optional remark. The deal page shows the ledger newest first with reasons and a section filter; the sponsor page shows the combined ledger of the sponsor and its deals. |
 | FR-33 | S | Done | J4U shall attach **assets** to a deal (deal page, sponsor page or wizard): max 50 MB each; allowed extensions pdf, doc(x), xls(x), ppt(x), csv, txt, jpg, jpeg, png, webp, gif, ai, eps, psd, zip, rar, mp4, mov. Files are stored privately with a random name; download singly or as a zip. |
 
 ### 3.5 Dashboard, Portal & Reports (Module 4)
@@ -176,7 +178,8 @@ deal_items (deal_id, item_id, is_addon, custom_price?, quantity?)   UNIQUE (deal
 payment_terms (id, deal_id, description, due_date, amount, status [pending|paid] INDEX, proof_disk?, proof_path?, proof_original_name?, proof_size?)
 material_deadlines (id, deal_id, item_id, material_name, due_date?, status [pending|received] INDEX, received_at?)  UNIQUE (deal_id, item_id); item_id RESTRICT
 deal_assets (id, deal_id, disk, path, original_name, name?, mime_type?, size, uploaded_by_id?)
-activity_logs (id, deal_id, user_id?, action, details JSON, created_at)   deal_id RESTRICT
+activity_logs (id, deal_id?, sponsor_id?, user_id?, action, details JSON, reason?, source_person?, channel?, created_at)   deal_id, sponsor_id RESTRICT
+notes (id, notable_type [deal|sponsor], notable_id, section, body, source_person?, channel?, user_id?, created_at)   -- append-only
 settings (id, key UNIQUE, value?)   -- public_access_code, report_public_token
 ```
 
@@ -213,6 +216,8 @@ settings (id, key UNIQUE, value?)   -- public_access_code, report_public_token
 5. **BR-05 — Finalization:** Only a finalized deal triggers material generation and consumes quota. Editing is allowed while `draft`; a finalized deal is immutable — enforced in the UI, in `DealForm::mount` (403) and in `UpdateDealAction` (row-locked status check). Payment, proof, material and asset actions remain available.
 6. **BR-06 — Audit:** Every create/update (and the deletions listed in FR-22) is logged with actor and timestamp. Activity logs are never deleted; the database refuses deletes that would cascade into them.
 7. **BR-07 — Sponsor identity:** A sponsor is identified by its normalized company name (lower case, punctuation and extra spaces ignored: "PT. Kalbe  Farma" = "pt kalbe farma"). A new deal for a matching name is filed under the existing sponsor, which keeps its original display name; its PIC is refreshed to the latest values entered (logged).
+8. **BR-08 — Notes are append-only:** a note is never edited or deleted; a correction is a new note. Notes are internal and never shown on the public pages.
+9. **BR-09 — Every justified change says why:** the changes listed in FR-35 cannot be saved without a reason. The reason, source person and channel are stamped on every ledger entry the change writes — including entries written by observers and by the `DealFinalized` listener — via `ActivityLogger::withContext()`. Actions take a non-null `ActivityContext`, whose constructor refuses a blank reason, so the rule holds outside the UI too. A sponsor with notes or ledger entries is never auto-deleted when its last deal moves to another company.
 
 ---
 
@@ -257,7 +262,7 @@ settings (id, key UNIQUE, value?)   -- public_access_code, report_public_token
 
 ### 8.2 Activity Logging
 
-`DealObserver`, `PaymentTermObserver`, `MaterialDeadlineObserver` record `<model>.created` (attributes) and `<model>.updated` (`{field: {old, new}}`, enums scalarized); `PaymentTermObserver` also records `payment_term.deleted`. Actions and helpers record `deal.items_updated`, `deal.asset_uploaded`, `deal.asset_deleted`, `payment_term.proof_uploaded`, `payment_term.proof_removed`, `sponsor.updated`, and the sponsor migration records `sponsor.merged`. Actor = `auth()->id()` (null for system actions). The deal page renders every `{old, new}` pair.
+`DealObserver`, `PaymentTermObserver`, `MaterialDeadlineObserver` record `<model>.created` (attributes) and `<model>.updated` (`{field: {old, new}}`, enums scalarized); `PaymentTermObserver` also records `payment_term.deleted`. Actions and helpers record `deal.items_updated`, `deal.asset_uploaded`, `deal.asset_deleted`, `payment_term.proof_uploaded`, `payment_term.proof_removed`, `sponsor.updated`, and the sponsor migration records `sponsor.merged`. Actor = `auth()->id()` (null for system actions). The deal page renders every `{old, new}` pair. Entries written inside `ActivityLogger::withContext($context, fn)` also store `reason`, `source_person` and `channel` (BR-09); `note.added` stores the note text as its reason. Sponsor-level entries (`ActivityLogger::logSponsor`) have `sponsor_id` and no `deal_id`.
 
 ### 8.3 Public Access Gate
 
@@ -275,6 +280,7 @@ settings (id, key UNIQUE, value?)   -- public_access_code, report_public_token
 | AC-4 | A doctor can **only** view the deals they initiated, read-only, through their public link and the access code. | **Done** (FR-05, FR-31), `PublicDoctorPortalTest`, `AccessHardeningTest`. |
 | AC-5 | Every save/change by J4U on deal details is reflected in the Activity Log history. | **Done** (FR-22), `ActivityLogTest`, `DealIntegrityTest`. |
 | AC-6 | Finalized deals cannot be edited, and editing a draft never loses payment status or proofs. | **Done** (BR-05, FR-15), `DealEditSafetyTest`. |
+| AC-8 | Notes can be added per deal section and per sponsor, cannot be edited or deleted, and justified changes are refused without a reason, which then appears in the Activity Log. | **Done** (FR-34, FR-35, BR-08, BR-09), `NotesAndActivityReasonTest`. |
 | AC-7 | Uploaded files are not reachable from the web and only whitelisted types are accepted. | **Done** (FR-33, FR-31), `UploadSecurityTest`. |
 
 ---

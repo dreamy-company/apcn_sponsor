@@ -28,8 +28,7 @@
                     <x-button
                         :label="__('Finalize')"
                         class="btn-primary"
-                        wire:click="finalize"
-                        wire:confirm="{{ __('Finalize this deal? The material checklist will be generated.') }}"
+                        wire:click="askReason('finalize')"
                     />
                 @endif
             </div>
@@ -87,6 +86,7 @@
                     <div class="mt-1 text-sm font-semibold">{{ $deal->created_at?->format('d M Y') }}</div>
                 </div>
             </div>
+            <livewire:notes.notes-panel :notable="$deal" section="general" :key="'notes-general-'.$deal->id" />
         </x-card>
 
         {{-- Items --}}
@@ -152,6 +152,7 @@
                     </tbody>
                 </table>
             </div>
+            <livewire:notes.notes-panel :notable="$deal" section="items" :key="'notes-items-'.$deal->id" />
         </x-card>
 
         {{-- Assets --}}
@@ -195,8 +196,7 @@
                             @if (auth()->user()->isJ4u())
                                 <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')"
                                     icon="o-trash"
-                                    wire:click="deleteAsset({{ $asset->id }})"
-                                    wire:confirm="{{ __('Remove this asset?') }}"
+                                    wire:click="askReason('deleteAsset', {{ $asset->id }})"
                                     class="btn-ghost btn-sm btn-square text-error"
                                 />
                             @endif
@@ -237,8 +237,7 @@
                                         @if (auth()->user()->isJ4u())
                                             <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')"
                                                 icon="o-trash"
-                                                wire:click="deleteAsset({{ $asset->id }})"
-                                                wire:confirm="{{ __('Remove this asset?') }}"
+                                                wire:click="askReason('deleteAsset', {{ $asset->id }})"
                                                 class="btn-ghost btn-sm btn-square text-error"
                                             />
                                         @endif
@@ -251,6 +250,7 @@
                     </tbody>
                 </table>
             </div>
+            <livewire:notes.notes-panel :notable="$deal" section="assets" :key="'notes-assets-'.$deal->id" />
         </x-card>
 
         {{-- Payment terms --}}
@@ -273,8 +273,7 @@
                                         <x-button
                                             :label="__('Mark Paid')"
                                             class="btn-soft btn-primary btn-xs"
-                                            wire:click="markPaymentPaid({{ $term->id }})"
-                                            wire:confirm="{{ __('Mark this term as paid?') }}"
+                                            wire:click="askReason('markPaymentPaid', {{ $term->id }})"
                                         />
                                     @else
                                         <span class="badge badge-soft badge-sm {{ $term->status === \App\Enums\PaymentStatus::Paid ? 'badge-success' : 'badge-ghost' }}">
@@ -296,16 +295,15 @@
                                     @if (auth()->user()->isJ4u())
                                         <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')"
                                             icon="o-trash"
-                                            wire:click="deleteProof({{ $term->id }})"
-                                            wire:confirm="{{ __('Remove this transfer proof?') }}"
+                                            wire:click="askReason('deleteProof', {{ $term->id }})"
                                             class="btn-ghost btn-xs btn-square ms-auto text-error"
                                         />
                                     @endif
                                 </div>
                             @elseif (auth()->user()->isJ4u())
-                                <form wire:submit="uploadProof({{ $term->id }})" class="flex flex-col gap-2 sm:flex-row sm:items-end">
+                                <form wire:submit="requestProofUpload({{ $term->id }})" class="flex flex-col gap-2 sm:flex-row sm:items-end">
                                     <x-file wire:model="proofUploads.{{ $term->id }}" class="w-full" accept="image/*,application/pdf" />
-                                    <x-button :label="__('Upload')" icon="o-arrow-up-tray" type="submit" class="btn-primary btn-xs w-full sm:w-auto" spinner="uploadProof({{ $term->id }}), proofUploads.{{ $term->id }}" />
+                                    <x-button :label="__('Upload')" icon="o-arrow-up-tray" type="submit" class="btn-primary btn-xs w-full sm:w-auto" spinner="requestProofUpload({{ $term->id }}), proofUploads.{{ $term->id }}" />
                                     @error("proofUploads.{$term->id}") <div class="w-full text-xs text-error">{{ $message }}</div> @enderror
                                 </form>
                             @endif
@@ -339,8 +337,7 @@
                                         <x-button
                                             :label="__('Mark Paid')"
                                             class="btn-soft btn-primary btn-xs"
-                                            wire:click="markPaymentPaid({{ $term->id }})"
-                                            wire:confirm="{{ __('Mark this term as paid?') }}"
+                                            wire:click="askReason('markPaymentPaid', {{ $term->id }})"
                                         />
                                     @else
                                         <span class="badge badge-soft {{ $term->status === \App\Enums\PaymentStatus::Paid ? 'badge-success' : 'badge-ghost' }}">
@@ -358,16 +355,15 @@
                                             @if (auth()->user()->isJ4u())
                                                 <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')"
                                                     icon="o-trash"
-                                                    wire:click="deleteProof({{ $term->id }})"
-                                                    wire:confirm="{{ __('Remove this transfer proof?') }}"
+                                                    wire:click="askReason('deleteProof', {{ $term->id }})"
                                                     class="btn-ghost btn-xs btn-square text-error"
                                                 />
                                             @endif
                                         </div>
                                     @elseif (auth()->user()->isJ4u())
-                                        <form wire:submit="uploadProof({{ $term->id }})" class="flex flex-wrap items-end gap-2">
+                                        <form wire:submit="requestProofUpload({{ $term->id }})" class="flex flex-wrap items-end gap-2">
                                             <x-file wire:model="proofUploads.{{ $term->id }}" class="max-w-[11rem]" accept="image/*,application/pdf" />
-                                            <x-button :label="__('Upload')" icon="o-arrow-up-tray" type="submit" class="btn-primary btn-xs" spinner="uploadProof({{ $term->id }}), proofUploads.{{ $term->id }}" />
+                                            <x-button :label="__('Upload')" icon="o-arrow-up-tray" type="submit" class="btn-primary btn-xs" spinner="requestProofUpload({{ $term->id }}), proofUploads.{{ $term->id }}" />
                                             @error("proofUploads.{$term->id}") <div class="w-full text-xs text-error">{{ $message }}</div> @enderror
                                         </form>
                                     @else
@@ -381,6 +377,7 @@
                     </tbody>
                 </table>
             </div>
+            <livewire:notes.notes-panel :notable="$deal" section="payments" :key="'notes-payments-'.$deal->id" />
         </x-card>
 
         {{-- Material checklist --}}
@@ -400,8 +397,7 @@
                                 <x-button
                                     :label="__('Mark Received')"
                                     class="btn-soft btn-primary btn-xs shrink-0"
-                                    wire:click="markMaterialReceived({{ $deadline->id }})"
-                                    wire:confirm="{{ __('Mark this material as received?') }}"
+                                    wire:click="askReason('markMaterialReceived', {{ $deadline->id }})"
                                 />
                             @else
                                 <span class="badge badge-soft badge-sm shrink-0 {{ $deadline->status === \App\Enums\MaterialStatus::Received ? 'badge-success' : 'badge-ghost' }}">
@@ -415,7 +411,8 @@
                                 <input
                                     type="date"
                                     value="{{ $deadline->due_date?->format('Y-m-d') }}"
-                                    wire:change="setMaterialDueDate({{ $deadline->id }}, $event.target.value)"
+                                    wire:key="due-m-{{ $deadline->id }}-{{ $reasonRevision }}"
+                                    wire:change="askReason('setMaterialDueDate', {{ $deadline->id }}, $event.target.value)"
                                     aria-label="{{ __('Due date for :material', ['material' => $deadline->material_name]) }}"
                                     class="input input-sm w-full"
                                 />
@@ -450,7 +447,8 @@
                                         <input
                                             type="date"
                                             value="{{ $deadline->due_date?->format('Y-m-d') }}"
-                                            wire:change="setMaterialDueDate({{ $deadline->id }}, $event.target.value)"
+                                            wire:key="due-d-{{ $deadline->id }}-{{ $reasonRevision }}"
+                                            wire:change="askReason('setMaterialDueDate', {{ $deadline->id }}, $event.target.value)"
                                             aria-label="{{ __('Due date for :material', ['material' => $deadline->material_name]) }}"
                                             class="input input-sm w-40"
                                         />
@@ -463,8 +461,7 @@
                                         <x-button
                                             :label="__('Mark Received')"
                                             class="btn-soft btn-primary btn-xs"
-                                            wire:click="markMaterialReceived({{ $deadline->id }})"
-                                            wire:confirm="{{ __('Mark this material as received?') }}"
+                                            wire:click="askReason('markMaterialReceived', {{ $deadline->id }})"
                                         />
                                     @else
                                         <span class="badge badge-soft {{ $deadline->status === \App\Enums\MaterialStatus::Received ? 'badge-success' : 'badge-ghost' }}">
@@ -479,41 +476,24 @@
                     </tbody>
                 </table>
             </div>
+            <livewire:notes.notes-panel :notable="$deal" section="materials" :key="'notes-materials-'.$deal->id" />
         </x-card>
 
         {{-- Activity log --}}
         <x-card>
-            <h2 class="text-lg font-extrabold">{{ __('Activity Log') }}</h2>
-
-            <div class="mt-4 space-y-4">
-                @forelse ($deal->activityLogs as $log)
-                    <div class="flex gap-3">
-                        <div class="mt-1.5 size-2 shrink-0 rounded-full bg-base-300"></div>
-                        <div class="min-w-0">
-                            <div class="text-sm">
-                                <span class="font-semibold">{{ $log->user?->name ?? __('System') }}</span>
-                                <span class="text-base-content/50">— {{ $log->action }}</span>
-                            </div>
-                            <div class="text-xs text-base-content/50">{{ $log->created_at->format('d M Y H:i') }}</div>
-
-                            @if (is_array($log->details))
-                                @foreach ($log->details as $field => $change)
-                                    @if (is_array($change) && array_key_exists('old', $change) && array_key_exists('new', $change))
-                                        @php
-                                            $fmt = fn ($v) => is_array($v) ? ($v === [] ? '—' : implode(', ', $v)) : (($v === null || $v === '') ? '—' : (string) $v);
-                                        @endphp
-                                        <div class="mt-1 text-xs break-words text-base-content/50">
-                                            {{ str_replace('_', ' ', (string) $field) }}: {{ $fmt($change['old']) }} → {{ $fmt($change['new']) }}
-                                        </div>
-                                    @endif
-                                @endforeach
-                            @endif
-                        </div>
-                    </div>
-                @empty
-                    <p class="text-base-content/50">{{ __('No activity recorded yet.') }}</p>
-                @endforelse
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-lg font-extrabold">{{ __('Activity Log') }}</h2>
+                <select wire:model.live="logSection" class="select select-sm w-auto" aria-label="{{ __('Filter by section') }}">
+                    <option value="">{{ __('All sections') }}</option>
+                    @foreach ($noteSections as $noteSection)
+                        <option value="{{ $noteSection->value }}">{{ __($noteSection->label()) }}</option>
+                    @endforeach
+                </select>
             </div>
+
+            <x-activity-timeline :logs="$activityLogs" />
         </x-card>
     </div>
+
+    <x-reason-modal :prompt="$this->reasonPrompt()" />
 </section>

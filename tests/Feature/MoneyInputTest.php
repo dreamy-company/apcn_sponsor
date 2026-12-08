@@ -76,7 +76,7 @@ class MoneyInputTest extends TestCase
         $deal = Deal::factory()->create(['package_id' => null]);
         $deal->items()->attach($item->id, ['is_addon' => true, 'quantity' => 1]);
 
-        $form = Livewire::test(DealForm::class, ['deal' => $deal]);
+        $form = Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason');
 
         $form->call('goToStep', 2)
             // Live (debounced) so typing a price flips it to manual right away.
@@ -94,7 +94,7 @@ class MoneyInputTest extends TestCase
         $deal = Deal::factory()->create(['package_id' => null]);
         $deal->items()->attach(Item::factory()->create()->id, ['is_addon' => true, 'quantity' => 1]);
 
-        Livewire::test(DealForm::class, ['deal' => $deal])
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
             ->call('goToStep', 2)
             ->set('finalPrice', 'abc')
             ->call('nextStep')

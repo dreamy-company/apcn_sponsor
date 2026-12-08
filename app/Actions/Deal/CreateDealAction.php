@@ -2,6 +2,7 @@
 
 namespace App\Actions\Deal;
 
+use App\DTOs\Activity\ActivityContext;
 use App\DTOs\Deal\DealData;
 use App\Enums\DealStatus;
 use App\Models\Deal;
@@ -16,9 +17,9 @@ class CreateDealAction
     /**
      * Create a sponsor + draft deal with its items and payment terms atomically.
      */
-    public function execute(DealData $data): Deal
+    public function execute(DealData $data, ?ActivityContext $context = null): Deal
     {
-        return DB::transaction(function () use ($data): Deal {
+        return ActivityLogger::withContext($context, fn (): Deal => DB::transaction(function () use ($data): Deal {
             // A sponsor is the company entity: reuse an existing one by name so a
             // company's deals aggregate under a single sponsor. PIC is refreshed
             // to the latest details entered.
@@ -65,7 +66,7 @@ class CreateDealAction
             }
 
             return $deal;
-        });
+        }));
     }
 
     /**

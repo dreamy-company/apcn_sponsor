@@ -81,7 +81,7 @@ class QuotaSponsorAssetTest extends TestCase
 
         $this->expectException(QuotaExceededException::class);
 
-        app(FinalizeDealAction::class)->execute($draft);
+        app(FinalizeDealAction::class)->execute($draft, $this->reason());
     }
 
     public function test_finalizing_succeeds_within_quota(): void
@@ -96,7 +96,7 @@ class QuotaSponsorAssetTest extends TestCase
         $draft = Deal::factory()->create(['package_id' => null]);
         $draft->items()->attach($item->id, ['is_addon' => true]);
 
-        app(FinalizeDealAction::class)->execute($draft->fresh());
+        app(FinalizeDealAction::class)->execute($draft->fresh(), $this->reason());
 
         $this->assertSame('finalized', $draft->fresh()->status->value);
     }
@@ -255,7 +255,7 @@ class QuotaSponsorAssetTest extends TestCase
         Storage::disk('local')->assertExists($asset->path);
 
         Livewire::test(SponsorShow::class, ['sponsor' => $sponsor])
-            ->call('deleteAsset', $asset->id);
+            ->set('reason', 'Test reason')->call('deleteAsset', $asset->id);
 
         $this->assertSame(0, $deal->assets()->count());
         Storage::disk('local')->assertMissing($asset->path);

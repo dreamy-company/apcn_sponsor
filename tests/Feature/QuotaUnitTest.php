@@ -42,7 +42,7 @@ class QuotaUnitTest extends TestCase
 
         $this->expectException(QuotaExceededException::class);
 
-        app(FinalizeDealAction::class)->execute($draft);
+        app(FinalizeDealAction::class)->execute($draft, $this->reason());
     }
 
     public function test_finalizing_succeeds_when_the_units_fit(): void
@@ -55,7 +55,7 @@ class QuotaUnitTest extends TestCase
         $draft = Deal::factory()->create(['package_id' => null]);
         $draft->items()->attach($item->id, ['is_addon' => false, 'quantity' => 2]);
 
-        app(FinalizeDealAction::class)->execute($draft->fresh());
+        app(FinalizeDealAction::class)->execute($draft->fresh(), $this->reason());
 
         $this->assertSame('finalized', $draft->fresh()->status->value);
     }
@@ -72,7 +72,7 @@ class QuotaUnitTest extends TestCase
         $draft = Deal::factory()->create(['package_id' => null]);
         $draft->items()->attach($item->id, ['is_addon' => false, 'quantity' => null]);
 
-        app(FinalizeDealAction::class)->execute($draft->fresh());
+        app(FinalizeDealAction::class)->execute($draft->fresh(), $this->reason());
 
         $this->assertSame('finalized', $draft->fresh()->status->value);
     }

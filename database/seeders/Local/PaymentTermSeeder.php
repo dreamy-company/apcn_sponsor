@@ -4,7 +4,9 @@ namespace Database\Seeders\Local;
 
 use App\Actions\Deal\MarkPaymentTermPaidAction;
 use App\Actions\Deal\UploadPaymentProofAction;
+use App\DTOs\Activity\ActivityContext;
 use App\Enums\DealStatus;
+use App\Enums\NoteChannel;
 use App\Enums\PaymentStatus;
 use App\Models\Deal;
 use App\Models\PaymentTerm;
@@ -35,14 +37,14 @@ class PaymentTermSeeder extends Seeder
             }
 
             if ($first->status !== PaymentStatus::Paid) {
-                $markPaid->execute($first);
+                $markPaid->execute($first, new ActivityContext('Transfer confirmed by finance.', null, NoteChannel::Email));
             }
 
             if ($first->proof_path === null) {
                 $uploadProof->execute($first, UploadedFile::fake()->createWithContent(
                     "bukti-transfer-{$deal->deal_number}.pdf",
                     LocalFiles::pdf("Bukti transfer {$deal->deal_number} - {$first->description}"),
-                ));
+                ), new ActivityContext('Transfer proof sent by the sponsor.', null, NoteChannel::Email));
             }
         }
     }

@@ -49,8 +49,8 @@ class DealIntegrityTest extends TestCase
         $item = Item::factory()->create(['requires_material' => true]);
         $deal->items()->attach($item->id, ['is_addon' => true, 'quantity' => 1]);
 
-        app(FinalizeDealAction::class)->execute($deal);
-        app(FinalizeDealAction::class)->execute($deal->fresh());
+        app(FinalizeDealAction::class)->execute($deal, $this->reason());
+        app(FinalizeDealAction::class)->execute($deal->fresh(), $this->reason());
 
         $this->assertSame(DealStatus::Finalized, $deal->fresh()->status);
         $this->assertSame(1, $deal->materialDeadlines()->count());
@@ -63,12 +63,12 @@ class DealIntegrityTest extends TestCase
         $first = Deal::factory()->create(['package_id' => $package->id]);
         $second = Deal::factory()->create(['package_id' => $package->id]);
 
-        app(FinalizeDealAction::class)->execute($first);
+        app(FinalizeDealAction::class)->execute($first, $this->reason());
 
         $this->expectException(QuotaExceededException::class);
 
         try {
-            app(FinalizeDealAction::class)->execute($second);
+            app(FinalizeDealAction::class)->execute($second, $this->reason());
         } finally {
             $this->assertSame(DealStatus::Draft, $second->fresh()->status);
         }
@@ -101,7 +101,7 @@ class DealIntegrityTest extends TestCase
         $deal = Deal::factory()->create(['package_id' => null]);
         $deal->items()->attach($keep->id, ['is_addon' => true, 'quantity' => 2]);
 
-        $form = Livewire::test(DealForm::class, ['deal' => $deal]);
+        $form = Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason');
         $index = collect($form->get('items'))->search(fn (array $row): bool => $row['item_id'] === $add->id);
 
         $form->set("items.$index.checked", true)->call('save')->assertHasNoErrors();
@@ -116,7 +116,7 @@ class DealIntegrityTest extends TestCase
         $deal = Deal::factory()->create(['package_id' => null]);
         $deal->items()->attach(Item::factory()->create()->id, ['is_addon' => true, 'quantity' => 1]);
 
-        Livewire::test(DealForm::class, ['deal' => $deal])->call('save')->assertHasNoErrors();
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')->call('save')->assertHasNoErrors();
 
         $this->assertSame(0, ActivityLog::where('deal_id', $deal->id)->where('action', 'deal.items_updated')->count());
     }
@@ -127,7 +127,7 @@ class DealIntegrityTest extends TestCase
         $deal = Deal::factory()->create();
 
         $asset = app(StoreDealAssetAction::class)->execute($deal, UploadedFile::fake()->create('kontrak.pdf', 10), null, 'Kontrak');
-        app(DeleteDealAssetAction::class)->execute($asset);
+        app(DeleteDealAssetAction::class)->execute($asset, $this->reason());
 
         $this->assertDatabaseHas('activity_logs', ['deal_id' => $deal->id, 'action' => 'deal.asset_uploaded']);
         $this->assertDatabaseHas('activity_logs', ['deal_id' => $deal->id, 'action' => 'deal.asset_deleted']);
@@ -151,13 +151,13 @@ class DealIntegrityTest extends TestCase
         $deadline = MaterialDeadline::factory()->create(['due_date' => null]);
 
         Livewire::test(DealShow::class, ['deal' => $deadline->deal])
-            ->call('setMaterialDueDate', $deadline->id, '2027-11-01');
+            ->set('reason', 'Test reason')->call('setMaterialDueDate', $deadline->id, '2027-11-01');
 
         $this->assertSame('2027-11-01', $deadline->fresh()->due_date?->format('Y-m-d'));
         $this->assertDatabaseHas('activity_logs', ['deal_id' => $deadline->deal_id, 'action' => 'material_deadline.updated']);
 
         Livewire::test(DealShow::class, ['deal' => $deadline->deal])
-            ->call('setMaterialDueDate', $deadline->id, '');
+            ->set('reason', 'Test reason')->call('setMaterialDueDate', $deadline->id, '');
 
         $this->assertNull($deadline->fresh()->due_date);
     }
@@ -167,7 +167,7 @@ class DealIntegrityTest extends TestCase
         $deadline = MaterialDeadline::factory()->create(['due_date' => null]);
 
         Livewire::test(DealShow::class, ['deal' => $deadline->deal])
-            ->call('setMaterialDueDate', $deadline->id, 'not-a-date');
+            ->set('reason', 'Test reason')->call('setMaterialDueDate', $deadline->id, 'not-a-date');
 
         $this->assertNull($deadline->fresh()->due_date);
     }
@@ -178,7 +178,7 @@ class DealIntegrityTest extends TestCase
         $foreign = MaterialDeadline::factory()->create(['due_date' => null]);
 
         Livewire::test(DealShow::class, ['deal' => $deal])
-            ->call('setMaterialDueDate', $foreign->id, '2027-11-01')
+            ->set('reason', 'Test reason')->call('setMaterialDueDate', $foreign->id, '2027-11-01')
             ->assertForbidden();
 
         $this->assertNull($foreign->fresh()->due_date);

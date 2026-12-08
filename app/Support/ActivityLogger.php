@@ -2,25 +2,81 @@
 
 namespace App\Support;
 
+use App\DTOs\Activity\ActivityContext;
 use App\Models\ActivityLog;
 use App\Models\Deal;
 use App\Models\Item;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 
 class ActivityLogger
 {
     /**
+     * The reason/source stamped onto entries written inside withContext().
+     */
+    private static ?ActivityContext $context = null;
+
+    /**
+     * Run a change with a reason attached: every entry logged inside — by
+     * Actions and by the model observers alike — records the reason, the
+     * source person and the channel. Contexts nest; the previous one is
+     * restored afterwards, even when the callback throws.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public static function withContext(?ActivityContext $context, Closure $callback): mixed
+    {
+        $previous = self::$context;
+        self::$context = $context ?? $previous;
+
+        try {
+            return $callback();
+        } finally {
+            self::$context = $previous;
+        }
+    }
+
+    public static function currentContext(): ?ActivityContext
+    {
+        return self::$context;
+    }
+
+    /**
      * Record an audit trail entry for a deal.
      *
-     * @param  array<string, array{old: mixed, new: mixed}>|null  $details
+     * @param  array<string, mixed>|null  $details
      */
     public static function log(int $dealId, string $action, ?array $details = null): void
     {
-        ActivityLog::create([
-            'deal_id' => $dealId,
+        self::write(['deal_id' => $dealId], $action, $details);
+    }
+
+    /**
+     * Record an audit trail entry that belongs to a sponsor, not a deal.
+     *
+     * @param  array<string, mixed>|null  $details
+     */
+    public static function logSponsor(int $sponsorId, string $action, ?array $details = null): void
+    {
+        self::write(['sponsor_id' => $sponsorId], $action, $details);
+    }
+
+    /**
+     * @param  array{deal_id?: int, sponsor_id?: int}  $subject
+     * @param  array<string, mixed>|null  $details
+     */
+    private static function write(array $subject, string $action, ?array $details): void
+    {
+        ActivityLog::create($subject + [
             'user_id' => auth()->id(),
             'action' => $action,
             'details' => $details,
+            'reason' => self::$context?->reason,
+            'source_person' => self::$context?->sourcePerson,
+            'channel' => self::$context?->channel,
         ]);
     }
 

@@ -148,8 +148,7 @@
                                         @if (auth()->user()->isJ4u())
                                             <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')"
                                                 icon="o-trash"
-                                                wire:click="deleteAsset({{ $asset->id }})"
-                                                wire:confirm="{{ __('Remove this asset?') }}"
+                                                wire:click="askReason('deleteAsset', {{ $asset->id }})"
                                                 class="btn-ghost btn-xs btn-square text-error"
                                             />
                                         @endif
@@ -165,5 +164,23 @@
                 @endforelse
             </div>
         </x-card>
+
+        {{-- Notes about the company (e.g. Dokter A gave sponsor X, Dokter B supports Y) --}}
+        <x-card>
+            <h2 class="text-lg font-extrabold">{{ __('Notes') }}</h2>
+            <p class="mt-1 text-sm text-base-content/60">{{ __('Information, communication and remarks about this company. Notes cannot be edited or deleted.') }}</p>
+
+            <livewire:notes.notes-panel :notable="$sponsor" section="general" :key="'sponsor-notes-'.$sponsor->id" />
+        </x-card>
+
+        {{-- Activity log: the sponsor's own entries and those of all its deals --}}
+        <x-card>
+            <h2 class="text-lg font-extrabold">{{ __('Activity Log') }}</h2>
+            <p class="mt-1 text-sm text-base-content/60">{{ __('Every change to this company and its deals: who, when and why.') }}</p>
+
+            <x-activity-timeline :logs="$activityLogs" :show-deal="true" />
+        </x-card>
     </div>
+
+    <x-reason-modal :prompt="$this->reasonPrompt()" />
 </section>

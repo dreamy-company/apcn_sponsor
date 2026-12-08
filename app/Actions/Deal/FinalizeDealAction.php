@@ -2,12 +2,14 @@
 
 namespace App\Actions\Deal;
 
+use App\DTOs\Activity\ActivityContext;
 use App\Enums\DealStatus;
 use App\Exceptions\QuotaExceededException;
 use App\Models\Deal;
 use App\Models\Item;
 use App\Models\Package;
 use App\Services\QuotaService;
+use App\Support\ActivityLogger;
 use Illuminate\Support\Facades\DB;
 
 class FinalizeDealAction
@@ -23,11 +25,14 @@ class FinalizeDealAction
      * last slot are serialized and only one can take it. Locks are taken in a
      * fixed order (deal → package → items by id) to avoid deadlocks.
      *
+     * The context (reason, source) is stamped on every ledger entry the
+     * finalization writes, including the generated checklist.
+     *
      * @throws QuotaExceededException when finalizing would exceed a quota.
      */
-    public function execute(Deal $deal): Deal
+    public function execute(Deal $deal, ActivityContext $context): Deal
     {
-        return DB::transaction(function () use ($deal): Deal {
+        return ActivityLogger::withContext($context, fn (): Deal => DB::transaction(function () use ($deal): Deal {
             $locked = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
 
             // Already finalized (double click, second tab): nothing to do.
@@ -42,7 +47,7 @@ class FinalizeDealAction
             $deal->update(['status' => DealStatus::Finalized]);
 
             return $deal;
-        });
+        }));
     }
 
     /**
