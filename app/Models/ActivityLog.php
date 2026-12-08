@@ -37,6 +37,7 @@ class ActivityLog extends Model
     private const LABELS = [
         'deal.created' => 'Deal created',
         'deal.updated' => 'Deal updated',
+        'deal.renumbered' => 'Deal number changed',
         'deal.items_updated' => 'Items changed',
         'deal.asset_uploaded' => 'Asset uploaded',
         'deal.asset_deleted' => 'Asset removed',

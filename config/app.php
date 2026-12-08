@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Business timezone (WIB): the month in deal numbers APCN-YYYY-MM-NNN.
+    'business_timezone' => env('APP_BUSINESS_TIMEZONE', 'Asia/Jakarta'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

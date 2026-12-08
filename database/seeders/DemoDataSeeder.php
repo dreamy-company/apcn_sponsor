@@ -10,6 +10,7 @@ use App\Models\Item;
 use App\Models\Package;
 use App\Models\Sponsor;
 use App\Models\User;
+use App\Support\DealNumber;
 use Illuminate\Database\Seeder;
 
 /**
@@ -50,7 +51,7 @@ class DemoDataSeeder extends Seeder
      */
     protected function seedExampleDeal(): void
     {
-        if (Deal::where('deal_number', 'J4U-2027-0001')->exists()) {
+        if (Deal::where('sponsor_id', Sponsor::where('company_name', 'PT Pharma Sejahtera')->value('id'))->exists()) {
             return;
         }
 
@@ -63,7 +64,7 @@ class DemoDataSeeder extends Seeder
         );
 
         $deal = Deal::create([
-            'deal_number' => 'J4U-2027-0001',
+            'deal_number' => DealNumber::next(),
             'doctor_id' => $doctor->id,
             'sponsor_id' => $sponsor->id,
             'package_id' => $diamond->id,

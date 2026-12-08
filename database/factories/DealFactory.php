@@ -22,7 +22,7 @@ class DealFactory extends Factory
     public function definition(): array
     {
         return [
-            'deal_number' => 'J4U-'.now()->format('Y').'-'.str_pad((string) fake()->unique()->numberBetween(1, 9999), 4, '0', STR_PAD_LEFT),
+            'deal_number' => 'APCN-'.now()->format('Y-m').'-'.str_pad((string) fake()->unique()->numberBetween(1, 9999), 3, '0', STR_PAD_LEFT),
             'doctor_id' => User::factory()->doctor(),
             'sponsor_id' => Sponsor::factory(),
             'package_id' => Package::factory(),

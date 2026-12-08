@@ -8,10 +8,10 @@ use App\Enums\DealStatus;
 use App\Models\Deal;
 use App\Models\Sponsor;
 use App\Support\ActivityLogger;
+use App\Support\DealNumber;
 use App\Support\DealSnapshot;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class CreateDealAction
 {
@@ -32,14 +32,11 @@ class CreateDealAction
             $sponsorChanges = $sponsor->exists ? ActivityLogger::changes($sponsor) : [];
             $sponsor->save();
 
-            // The number is derived from the auto-increment id, which the
-            // database hands out atomically — so two concurrent creates can never
-            // collide. Insert with a unique placeholder, then set the real number;
-            // events are muted for these two writes so the ledger records a
-            // single clean "deal.created" with the final number.
+            // APCN-YYYY-MM-NNN from the monthly counter, reserved under a row
+            // lock inside this transaction — concurrent creates never collide.
             $deal = Deal::withoutEvents(function () use ($data, $sponsor): Deal {
-                $deal = Deal::create([
-                    'deal_number' => 'PENDING-'.Str::uuid(),
+                return Deal::create([
+                    'deal_number' => DealNumber::next(),
                     'doctor_id' => $data->doctorId,
                     'sponsor_id' => $sponsor->id,
                     'package_id' => $data->packageId,
@@ -47,10 +44,6 @@ class CreateDealAction
                     'currency' => $data->currency,
                     'status' => DealStatus::Draft,
                 ]);
-
-                $deal->update(['deal_number' => $this->dealNumberFor($deal)]);
-
-                return $deal;
             });
 
             ActivityLogger::log($deal->id, 'deal.created', $deal->getAttributes());
@@ -99,14 +92,5 @@ class CreateDealAction
                 'quantity' => array_key_exists('quantity', $item) ? $item['quantity'] : 1,
             ],
         ])->all();
-    }
-
-    /**
-     * J4U-<year>-NNNN, where NNNN is the deal id (same numbering as before,
-     * minus the max(id)+1 race).
-     */
-    protected function dealNumberFor(Deal $deal): string
-    {
-        return 'J4U-'.now()->format('Y').'-'.str_pad((string) $deal->id, 4, '0', STR_PAD_LEFT);
     }
 }
