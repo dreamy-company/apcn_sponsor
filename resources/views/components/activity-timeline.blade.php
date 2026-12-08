@@ -18,7 +18,7 @@
                     @endif
                 </div>
                 <div class="text-xs text-base-content/50">
-                    {{ $log->created_at->format('d M Y H:i') }}
+                    {{ \App\Support\BusinessTime::format($log->created_at) }}
                     · {{ __($log->section()->label()) }}
                 </div>
 

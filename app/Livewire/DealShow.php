@@ -312,6 +312,8 @@ class DealShow extends Component
 
         return view('livewire.deal-show', [
             'activityLogs' => $activityLogs,
+            // Latest change of any kind (terms, proofs, materials, notes, …), renumbering aside.
+            'lastActivity' => $this->deal->activityLogs->where('action', '!=', 'deal.renumbered')->sortByDesc('id')->first(),
             'noteSections' => NoteSection::cases(),
             'totalPaid' => $paymentTerms->where('status', PaymentStatus::Paid)->sum('amount'),
             'totalTerms' => $paymentTerms->sum('amount'),

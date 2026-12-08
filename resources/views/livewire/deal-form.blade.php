@@ -171,7 +171,7 @@
                                             <p class="whitespace-pre-line break-words">{{ $note->body }}</p>
                                             <p class="mt-0.5 text-xs text-base-content/50">
                                                 <span class="badge badge-soft badge-ghost badge-xs">{{ __($note->section->label()) }}</span>
-                                                {{ $note->user?->name ?? __('System') }} · {{ $note->created_at->format('d M Y H:i') }}
+                                                {{ $note->user?->name ?? __('System') }} · {{ \App\Support\BusinessTime::format($note->created_at) }}
                                                 @if ($source = $note->sourceLabel())
                                                     · {{ $source }}
                                                 @endif

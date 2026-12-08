@@ -48,7 +48,7 @@ class FinalizeDealAction
             // Freeze the catalog as agreed: later package/item edits never touch this deal.
             DealSnapshot::capture($deal);
 
-            $deal->update(['status' => DealStatus::Finalized]);
+            $deal->update(['status' => DealStatus::Finalized, 'finalized_at' => now()]);
 
             return $deal;
         }));

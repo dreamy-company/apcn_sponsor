@@ -28,11 +28,12 @@ use Illuminate\Support\Carbon;
  * @property string $final_price
  * @property Currency $currency Proposal currency of every amount on the deal (never converted).
  * @property DealStatus $status
+ * @property Carbon|null $finalized_at When the deal was finalized (logged with the status change).
  * @property int $last_invoice_number Per-deal invoice counter (only grows).
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['deal_number', 'doctor_id', 'sponsor_id', 'package_id', 'final_price', 'currency', 'status'])]
+#[Fillable(['deal_number', 'doctor_id', 'sponsor_id', 'package_id', 'final_price', 'currency', 'status', 'finalized_at'])]
 #[ObservedBy([DealObserver::class])]
 class Deal extends Model
 {
@@ -122,6 +123,7 @@ class Deal extends Model
     {
         return [
             'status' => DealStatus::class,
+            'finalized_at' => 'datetime',
             'currency' => Currency::class,
             'final_price' => 'decimal:2',
         ];

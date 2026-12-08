@@ -43,7 +43,7 @@
                             <span class="badge badge-soft badge-ghost badge-xs">{{ __($note->section->label()) }}</span>
                         @endif
                         {{ $note->user?->name ?? __('System') }}
-                        · {{ $note->created_at->format('d M Y H:i') }}
+                        · {{ \App\Support\BusinessTime::format($note->created_at) }}
                         @if ($source = $note->sourceLabel())
                             · {{ $source }}
                         @endif

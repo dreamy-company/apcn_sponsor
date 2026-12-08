@@ -88,7 +88,20 @@
                 </div>
                 <div>
                     <span class="eyebrow text-base-content/50">{{ __('Created') }}</span>
-                    <div class="mt-1 text-sm font-semibold">{{ $deal->created_at?->format('d M Y') }}</div>
+                    <div class="mt-1 text-sm font-semibold">{{ \App\Support\BusinessTime::format($deal->created_at) }}</div>
+                </div>
+                <div>
+                    <span class="eyebrow text-base-content/50">{{ __('Finalized') }}</span>
+                    <div class="mt-1 text-sm font-semibold">{{ $deal->finalized_at ? \App\Support\BusinessTime::format($deal->finalized_at) : __('Not yet') }}</div>
+                </div>
+                <div>
+                    <span class="eyebrow text-base-content/50">{{ __('Last updated') }}</span>
+                    @if ($lastActivity)
+                        <div class="mt-1 text-sm font-semibold">{{ \App\Support\BusinessTime::format($lastActivity->created_at) }}</div>
+                        <div class="text-xs text-base-content/50">{{ $lastActivity->label() }} · {{ $lastActivity->user?->name ?? __('System') }}</div>
+                    @else
+                        <div class="mt-1 text-sm font-semibold">{{ \App\Support\BusinessTime::format($deal->updated_at) }}</div>
+                    @endif
                 </div>
             </div>
             <livewire:notes.notes-panel :notable="$deal" section="general" :key="'notes-general-'.$deal->id" />
