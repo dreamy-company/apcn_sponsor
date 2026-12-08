@@ -255,7 +255,17 @@
 
         {{-- Payment terms --}}
         <x-card>
-            <h2 class="text-lg font-extrabold">{{ __('Payment Terms') }}</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg font-extrabold">{{ __('Payment Terms') }}</h2>
+                @if (auth()->user()->isJ4u())
+                    <x-button
+                        :label="__('Edit Terms')"
+                        icon="o-pencil-square"
+                        :link="route('deals.terms', $deal)"
+                        class="btn-soft btn-primary btn-sm"
+                    />
+                @endif
+            </div>
 
             {{-- Mobile card list --}}
             <div class="mt-4 divide-y divide-base-300 md:hidden">

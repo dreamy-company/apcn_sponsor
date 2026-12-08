@@ -10,6 +10,7 @@ use App\Livewire\Dashboard;
 use App\Livewire\DealForm;
 use App\Livewire\DealList;
 use App\Livewire\DealShow;
+use App\Livewire\DealTerms;
 use App\Livewire\Doctors\DoctorForm;
 use App\Livewire\Doctors\DoctorIndex;
 use App\Livewire\Public\DoctorPortal;
@@ -42,6 +43,7 @@ Route::middleware(['auth', 'role:j4u'])->group(function () {
     // Defined before /deals/{deal} so 'create' is not captured by the wildcard.
     Route::get('/deals/create', DealForm::class)->name('deals.create');
     Route::get('/deals/{deal}/edit', DealForm::class)->name('deals.edit');
+    Route::get('/deals/{deal}/terms', DealTerms::class)->name('deals.terms');
 
     Route::get('/deals/{deal}', DealShow::class)->name('deals.show');
 
