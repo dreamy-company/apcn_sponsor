@@ -23,6 +23,9 @@ class CatalogPackageForm extends Component
 
     public string $defaultPrice = '';
 
+    /** Proposal price in USD (blank = no USD price). */
+    public string $priceUsd = '';
+
     public ?int $quota = null;
 
     /** @var list<int> */
@@ -42,6 +45,7 @@ class CatalogPackageForm extends Component
 
             $this->name = $package->name;
             $this->defaultPrice = $package->default_price;
+            $this->priceUsd = $package->price_usd !== null ? (string) $package->price_usd : '';
             $this->quota = $package->quota;
             $this->selectedItems = array_values($package->items->pluck('id')->all());
             $this->itemQuantities = $package->items
@@ -66,6 +70,7 @@ class CatalogPackageForm extends Component
 
                 return [$id => $raw === null || $raw === '' ? null : (int) $raw];
             })->all(),
+            priceUsd: $validated['priceUsd'] !== '' && $validated['priceUsd'] !== null ? (string) $validated['priceUsd'] : null,
         );
 
         $this->package
@@ -93,6 +98,7 @@ class CatalogPackageForm extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'defaultPrice' => ['required', 'numeric', 'min:0'],
+            'priceUsd' => ['nullable', 'numeric', 'min:0'],
             'quota' => ['nullable', 'integer', 'min:0'],
             'selectedItems' => ['array'],
             'selectedItems.*' => ['integer', Rule::exists('items', 'id')],

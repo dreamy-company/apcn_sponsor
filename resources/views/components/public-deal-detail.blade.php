@@ -12,13 +12,13 @@
     <div class="grid gap-4 sm:grid-cols-3">
         <div class="rounded-box bg-base-200 p-4">
             <div class="eyebrow text-base-content/50">{{ __('Final Price') }}</div>
-            <div class="mt-1 break-words text-lg font-extrabold sm:text-xl">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</div>
+            <div class="mt-1 break-words text-lg font-extrabold sm:text-xl">{{ $deal->money($deal->final_price) }}</div>
         </div>
         <div class="rounded-box bg-base-200 p-4">
             <div class="eyebrow text-base-content/50">{{ __('Payments') }}</div>
             <div class="mt-1 break-words text-lg font-extrabold sm:text-xl">
-                Rp {{ number_format($totalPaid, 0, ',', '.') }}
-                <span class="text-sm font-normal text-base-content/50">/ Rp {{ number_format($totalTerms, 0, ',', '.') }}</span>
+                {{ $deal->money($totalPaid) }}
+                <span class="text-sm font-normal text-base-content/50">/ {{ $deal->money($totalTerms) }}</span>
             </div>
         </div>
         <div class="rounded-box bg-base-200 p-4">
@@ -72,7 +72,7 @@
                         <span class="badge badge-soft shrink-0 {{ $term->status === \App\Enums\PaymentStatus::Paid ? 'badge-success' : 'badge-ghost' }}">{{ $term->status->label() }}</span>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-x-3 text-sm">
-                        <span class="font-semibold">Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</span>
+                        <span class="font-semibold">{{ $deal->money($term->amount) }}</span>
                         <span class="text-xs text-base-content/60">{{ __('Due') }} {{ $term->due_date->format('d M Y') }}</span>
                     </div>
                     @if ($term->hasProof())
@@ -94,7 +94,7 @@
                         <tr>
                             <td class="font-semibold">{{ $term->description }}</td>
                             <td class="whitespace-nowrap">{{ $term->due_date->format('d M Y') }}</td>
-                            <td class="whitespace-nowrap">Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</td>
+                            <td class="whitespace-nowrap">{{ $deal->money($term->amount) }}</td>
                             <td><span class="badge badge-soft {{ $term->status === \App\Enums\PaymentStatus::Paid ? 'badge-success' : 'badge-ghost' }}">{{ $term->status->label() }}</span></td>
                             <td>
                                 @if ($term->hasProof())

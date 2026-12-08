@@ -43,6 +43,7 @@ class CreateDealAction
                     'sponsor_id' => $sponsor->id,
                     'package_id' => $data->packageId,
                     'final_price' => $data->finalPrice,
+                    'currency' => $data->currency,
                     'status' => DealStatus::Draft,
                 ]);
 

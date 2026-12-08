@@ -11,7 +11,9 @@
         $selectedPackage = $packages->firstWhere('id', $packageId);
         $termSummary = \App\Support\PaymentTermMath::summary($finalPrice, $paymentTerms);
         $termsTotal = $termSummary['total'];
-        $rupiah = fn (int|float $amount): string => 'Rp '.number_format($amount, 0, ',', '.');
+        $currencyEnum = \App\Enums\Currency::fromValue($currency);
+        // Every amount on this form is in the deal's proposal currency.
+        $rupiah = fn (int|float|string|null $amount): string => $currencyEnum->format($amount);
     @endphp
 
     <div class="space-y-6">
@@ -196,11 +198,22 @@
                         <p class="mt-1 text-sm text-base-content/60">{{ __('Pick a base tier, adjust items, and set the agreed price.') }}</p>
 
                         <div class="mt-4 space-y-4">
+                            <div class="grid gap-4 sm:grid-cols-[12rem_1fr]">
+                            <x-select
+                                :label="__('Currency')"
+                                wire:model.live="currency"
+                                required
+                                :options="\App\Enums\Currency::options()"
+                                option-value="id"
+                                option-label="name"
+                                :hint="__('As in the sponsor proposal. Prices are never converted.')"
+                            />
                             <x-select
                                 :label="__('Base Package (Tier)')"
                                 wire:model.live="packageId"
-                                :options="$packages->map(function ($p) use ($packagesTaken) {
-                                    $label = $p->name.' — Rp '.number_format((float) $p->default_price, 0, ',', '.');
+                                :options="$packages->map(function ($p) use ($packagesTaken, $currencyEnum) {
+                                    $price = $p->priceFor($currencyEnum);
+                                    $label = $p->name.' — '.($price !== null ? $currencyEnum->format($price) : __('no :currency price', ['currency' => $currencyEnum->value]));
                                     if ($p->quota !== null) {
                                         $taken = $packagesTaken[$p->id] ?? 0;
                                         $label .= ' · '.$taken.'/'.$p->quota.($taken >= $p->quota ? ' '.__('FULL') : '');
@@ -211,6 +224,7 @@
                                 option-label="name"
                                 :placeholder="'— '.__('No base package').' —'"
                             />
+                            </div>
 
                             <div>
                                 <label class="fieldset-label mb-2 block text-sm font-semibold">{{ __('Items') }}</label>
@@ -261,6 +275,8 @@
                                                 @if ($item['is_addon'])
                                                     <x-money-input
                                                         wire:model="items.{{ $index }}.custom_price"
+                                                        currency="$currency"
+                                                        :prefix="$currencyEnum->prefix()"
                                                         class="min-w-0 flex-1 sm:w-36 sm:flex-none"
                                                         :placeholder="__('Price')"
                                                         :aria-label="__('Price for :item', ['item' => $item['name']])"
@@ -277,8 +293,10 @@
 
                             <div data-test="final-price">
                                 <x-money-input
-                                    :label="__('Final Price (IDR)')"
+                                    :label="__('Final Price (:currency)', ['currency' => $currencyEnum->value])"
                                     wire:model.live="finalPrice"
+                                    currency="$currency"
+                                    :prefix="$currencyEnum->prefix()"
                                     placeholder="0"
                                     required
                                     :hint="$finalPriceManual
@@ -527,8 +545,10 @@
                                                     <div wire:key="term-{{ $index }}-amount">
                                                         <x-money-input
                                                             wire:model.live="paymentTerms.{{ $index }}.amount"
+                                                            currency="$currency"
+                                                            :prefix="$currencyEnum->prefix()"
                                                             placeholder="0"
-                                                            :aria-label="__('Amount (IDR) for term :number', ['number' => $index + 1])"
+                                                            :aria-label="__('Amount (:currency) for term :number', ['currency' => $currencyEnum->value, 'number' => $index + 1])"
                                                             :hint="filled($term['percent'] ?? '') ? __(':percent% of the final price', ['percent' => $term['percent']]) : null"
                                                         />
                                                     </div>
@@ -584,7 +604,7 @@
                             <div class="grid gap-4 sm:grid-cols-3">
                                 <div class="rounded-box bg-base-200 p-4">
                                     <div class="eyebrow text-base-content/50">{{ __('Final Price') }}</div>
-                                    <div class="mt-1 text-xl font-extrabold">Rp {{ number_format((float) ($finalPrice ?: 0), 0, ',', '.') }}</div>
+                                    <div class="mt-1 text-xl font-extrabold">{{ $rupiah($finalPrice ?: 0) }}</div>
                                     @if (\App\Support\PaymentTermMath::rupiah($finalPrice) !== $priceBreakdown['total'])
                                         <div class="mt-0.5 text-xs text-warning">{{ __('differs from calculated total (:total)', ['total' => $rupiah($priceBreakdown['total'])]) }}</div>
                                     @endif
@@ -595,7 +615,7 @@
                                 </div>
                                 <div class="rounded-box bg-base-200 p-4">
                                     <div class="eyebrow text-base-content/50">{{ __('Payment terms total') }}</div>
-                                    <div class="mt-1 text-xl font-extrabold">Rp {{ number_format($termsTotal, 0, ',', '.') }}</div>
+                                    <div class="mt-1 text-xl font-extrabold">{{ $rupiah($termsTotal) }}</div>
                                     @if ($termsTotal != (float) ($finalPrice ?: 0))
                                         <div class="mt-0.5 text-xs text-warning">{{ __('differs from final price') }}</div>
                                     @endif
@@ -607,7 +627,7 @@
                                 <div class="mt-1 flex flex-wrap gap-1.5">
                                     @forelse ($checkedItems as $item)
                                         <span class="badge badge-soft {{ $item['is_addon'] ? 'badge-info' : 'badge-ghost' }}">
-                                            {{ $item['name'] }}{{ ($item['quantity'] ?? null) === null ? ' · '.__('shared') : (($item['quantity'] ?? 1) != 1 ? ' × '.$item['quantity'] : '') }}{{ $item['is_addon'] && $item['custom_price'] !== '' ? ' · Rp '.number_format((float) $item['custom_price'], 0, ',', '.') : '' }}
+                                            {{ $item['name'] }}{{ ($item['quantity'] ?? null) === null ? ' · '.__('shared') : (($item['quantity'] ?? 1) != 1 ? ' × '.$item['quantity'] : '') }}{{ $item['is_addon'] && $item['custom_price'] !== '' ? ' · '.$rupiah($item['custom_price']) : '' }}
                                         </span>
                                     @empty
                                         <span class="text-sm text-base-content/50">{{ __('No items selected.') }}</span>
@@ -776,11 +796,11 @@
                 </div>
                 <div class="flex justify-between gap-4 border-t border-base-300 pt-2">
                     <span class="text-base-content/60">{{ __('Final Price') }}</span>
-                    <span class="font-extrabold tabular-nums">Rp {{ number_format((float) ($finalPrice ?: 0), 0, ',', '.') }}</span>
+                    <span class="font-extrabold tabular-nums">{{ $rupiah($finalPrice ?: 0) }}</span>
                 </div>
                 <div class="flex justify-between gap-4">
                     <span class="text-base-content/60">{{ __('Payment Terms') }}</span>
-                    <span class="font-semibold tabular-nums">{{ count($paymentTerms) }} {{ __('terms') }} · Rp {{ number_format($termsTotal, 0, ',', '.') }}</span>
+                    <span class="font-semibold tabular-nums">{{ count($paymentTerms) }} {{ __('terms') }} · {{ $rupiah($termsTotal) }}</span>
                 </div>
             </div>
 

@@ -54,6 +54,7 @@ class UpdateDealAction
                 'sponsor_id' => $sponsor->id,
                 'package_id' => $data->packageId,
                 'final_price' => $data->finalPrice,
+                'currency' => $data->currency,
             ]);
 
             // Clean up the previous sponsor if it is now orphaned.

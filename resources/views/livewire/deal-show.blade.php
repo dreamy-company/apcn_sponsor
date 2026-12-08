@@ -38,15 +38,15 @@
         <div class="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
             <x-card>
                 <h3 class="eyebrow text-base-content/50">{{ __('Final Price') }}</h3>
-                <div class="mt-2 break-words text-xl font-extrabold sm:text-2xl">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</div>
+                <div class="mt-2 break-words text-xl font-extrabold sm:text-2xl">{{ $deal->money($deal->final_price) }}</div>
                 <p class="mt-1 text-sm text-base-content/60">{{ $deal->package?->name ?? __('No base package') }}</p>
             </x-card>
 
             <x-card>
                 <h3 class="eyebrow text-base-content/50">{{ __('Payment Progress') }}</h3>
                 <div class="mt-2 break-words text-xl font-extrabold sm:text-2xl">
-                    Rp {{ number_format((float) $totalPaid, 0, ',', '.') }}
-                    <span class="text-sm font-normal text-base-content/50 sm:text-base">/ Rp {{ number_format((float) $totalTerms, 0, ',', '.') }}</span>
+                    {{ $deal->money($totalPaid) }}
+                    <span class="text-sm font-normal text-base-content/50 sm:text-base">/ {{ $deal->money($totalTerms) }}</span>
                 </div>
                 <p class="mt-1 text-sm text-base-content/60">{{ $deal->paymentTerms->where('status', \App\Enums\PaymentStatus::Paid)->count() }} / {{ $deal->paymentTerms->count() }} {{ __('terms paid') }}</p>
             </x-card>
@@ -110,7 +110,7 @@
                         </div>
                         @if ($item->pivot->custom_price !== null)
                             <div class="shrink-0 text-sm font-bold tabular-nums">
-                                Rp {{ number_format((float) $item->pivot->custom_price, 0, ',', '.') }}
+                                {{ $deal->money($item->pivot->custom_price) }}
                             </div>
                         @endif
                     </div>
@@ -144,7 +144,7 @@
                                     </span>
                                 </td>
                                 <td>{{ $item->pivot->quantity === null ? __('shared') : $item->pivot->quantity }}</td>
-                                <td>{{ $item->pivot->custom_price !== null ? 'Rp '.number_format((float) $item->pivot->custom_price, 0, ',', '.') : '—' }}</td>
+                                <td>{{ $item->pivot->custom_price !== null ? $deal->money($item->pivot->custom_price) : '—' }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="4" class="text-center text-base-content/50">{{ __('No items.') }}</td></tr>
@@ -267,7 +267,7 @@
                                 <div class="text-xs text-base-content/60">{{ __('Due') }}: {{ $term->due_date->format('d M Y') }}</div>
                             </div>
                             <div class="shrink-0 text-end">
-                                <div class="font-bold tabular-nums">Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</div>
+                                <div class="font-bold tabular-nums">{{ $deal->money($term->amount) }}</div>
                                 <div class="mt-1">
                                     @if (auth()->user()->isJ4u() && $term->status === \App\Enums\PaymentStatus::Pending)
                                         <x-button
@@ -331,7 +331,7 @@
                             <tr wire:key="term-{{ $term->id }}">
                                 <td class="font-semibold">{{ $term->description }}</td>
                                 <td>{{ $term->due_date->format('d M Y') }}</td>
-                                <td>Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</td>
+                                <td>{{ $deal->money($term->amount) }}</td>
                                 <td>
                                     @if (auth()->user()->isJ4u() && $term->status === \App\Enums\PaymentStatus::Pending)
                                         <x-button

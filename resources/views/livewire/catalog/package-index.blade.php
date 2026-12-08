@@ -16,7 +16,7 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <a href="{{ route('catalog.packages.show', $package) }}" class="link link-primary font-bold" wire:navigate>{{ $package->name }}</a>
-                                <div class="text-sm font-semibold tabular-nums">Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</div>
+                                <div class="text-sm font-semibold tabular-nums">{{ \App\Support\Money::format($package->default_price, 'IDR') }}@if ($package->price_usd !== null) · {{ \App\Support\Money::format($package->price_usd, 'USD') }}@endif</div>
                             </div>
                             <div class="flex shrink-0 gap-1">
                                 <x-button :tooltip-left="__('Edit')" :aria-label="__('Edit')" icon="o-pencil" :link="route('catalog.packages.edit', $package)" class="btn-ghost btn-sm btn-square" />
@@ -46,7 +46,7 @@
                     <thead>
                         <tr>
                             <th>{{ __('Name') }}</th>
-                            <th>{{ __('Default Price') }}</th>
+                            <th>{{ __('Price') }}</th>
                             <th>{{ __('Quota') }}</th>
                             <th>{{ __('Items') }}</th>
                             <th>{{ __('Actions') }}</th>
@@ -58,7 +58,7 @@
                                 <td class="font-semibold">
                                     <a href="{{ route('catalog.packages.show', $package) }}" class="link link-primary" wire:navigate>{{ $package->name }}</a>
                                 </td>
-                                <td>Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</td>
+                                <td>{{ \App\Support\Money::format($package->default_price, 'IDR') }}@if ($package->price_usd !== null) · {{ \App\Support\Money::format($package->price_usd, 'USD') }}@endif</td>
                                 <td>
                                     <span class="badge badge-soft {{ $package->quota !== null && $package->taken_count >= $package->quota ? 'badge-error' : 'badge-ghost' }}">
                                         {{ $package->taken_count }} / {{ $package->quota ?? '∞' }}

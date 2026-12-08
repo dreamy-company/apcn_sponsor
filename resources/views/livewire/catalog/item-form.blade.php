@@ -30,9 +30,17 @@
                 />
 
                 <x-money-input
-                    :label="__('Default Price (IDR)')"
+                    :label="__('Price (IDR)')"
                     :hint="__('Rate-card price when sold separately as an add-on. Leave blank if quoted per deal.')"
                     wire:model="defaultPrice"
+                    placeholder="0"
+                />
+
+                <x-money-input
+                    :label="__('Price (USD)')"
+                    :hint="__('USD rate-card price from the proposal. Never converted from IDR.')"
+                    wire:model="priceUsd"
+                    currency="USD"
                     placeholder="0"
                 />
 

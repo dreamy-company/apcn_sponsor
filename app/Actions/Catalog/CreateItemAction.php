@@ -16,6 +16,7 @@ class CreateItemAction
             'sharing' => $data->sharing,
             'quota' => $data->quota,
             'default_price' => $data->defaultPrice,
+            'price_usd' => $data->priceUsd,
             'requires_material' => $data->requiresMaterial,
         ]));
     }

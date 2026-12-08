@@ -48,7 +48,7 @@
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
                             <span class="font-semibold tabular-nums">
-                                {{ $item->default_price !== null ? 'Rp '.number_format((float) $item->default_price, 0, ',', '.') : '—' }}
+                                {{ $item->default_price !== null ? \App\Support\Money::format($item->default_price, 'IDR') : '—' }}@if ($item->price_usd !== null)<span class="block text-xs text-base-content/60">{{ \App\Support\Money::format($item->price_usd, 'USD') }}</span>@endif
                             </span>
                             <span class="badge badge-soft badge-sm whitespace-nowrap {{ $item->quota !== null && ($takenUnits[$item->id] ?? 0) >= $item->quota ? 'badge-error' : 'badge-ghost' }}">
                                 {{ __('Quota') }}: {{ $takenUnits[$item->id] ?? 0 }} / {{ $item->quota ?? '∞' }}
@@ -99,7 +99,7 @@
                                     @endif
                                 </td>
                                 <td class="whitespace-nowrap">
-                                    {{ $item->default_price !== null ? 'Rp '.number_format((float) $item->default_price, 0, ',', '.') : '—' }}
+                                    {{ $item->default_price !== null ? \App\Support\Money::format($item->default_price, 'IDR') : '—' }}@if ($item->price_usd !== null)<span class="block text-xs text-base-content/60">{{ \App\Support\Money::format($item->price_usd, 'USD') }}</span>@endif
                                 </td>
                                 <td>
                                     <span class="badge badge-soft whitespace-nowrap {{ $item->quota !== null && ($takenUnits[$item->id] ?? 0) >= $item->quota ? 'badge-error' : 'badge-ghost' }}">

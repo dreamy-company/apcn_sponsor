@@ -13,6 +13,7 @@ use App\DTOs\Deal\DealData;
 use App\DTOs\Doctor\DoctorData;
 use App\DTOs\Note\NoteData;
 use App\DTOs\Pic\PicData;
+use App\Enums\Currency;
 use App\Enums\DealStatus;
 use App\Enums\NoteChannel;
 use App\Enums\NoteSection;
@@ -58,7 +59,7 @@ class DealForm extends Component
      */
     private const STEP_FIELDS = [
         1 => ['doctorId', 'companyName', 'picId', 'picName', 'picContact', 'draftNotes', 'draftNotes.*.body', 'draftNotes.*.source', 'draftNotes.*.channel', 'noteBody', 'noteSource', 'noteChannel'],
-        2 => ['packageId', 'finalPrice', 'items', 'items.*.item_id', 'items.*.checked', 'items.*.quantity', 'items.*.custom_price', 'assets', 'assets.*'],
+        2 => ['currency', 'packageId', 'finalPrice', 'items', 'items.*.item_id', 'items.*.checked', 'items.*.quantity', 'items.*.custom_price', 'assets', 'assets.*'],
         3 => ['paymentTerms.*.id', 'paymentTerms.*.description', 'paymentTerms.*.due_date', 'paymentTerms.*.mode', 'paymentTerms.*.percent', 'paymentTerms.*.amount'],
         4 => ['reason', 'reasonSource', 'reasonChannel'],
     ];
@@ -106,6 +107,12 @@ class DealForm extends Component
     public string $finalPrice = '';
 
     /**
+     * Proposal currency (IDR/USD). Every amount on the deal is in it; catalog
+     * prices are taken in this currency and never converted.
+     */
+    public string $currency = 'IDR';
+
+    /**
      * False while the final price follows the package + add-on total; true
      * once J4U types a different price (a flat or discounted deal — BR-02).
      */
@@ -132,7 +139,7 @@ class DealForm extends Component
     /**
      * Notes typed on the Initiation step, saved (append-only) with the deal.
      *
-     * @var list<array{body: string, source: string, channel: string}>
+     * @var array<int, array{body: string, source: string, channel: string}>
      */
     public array $draftNotes = [];
 
@@ -183,6 +190,7 @@ class DealForm extends Component
             ->where('phone', $deal->sponsor->pic_contact)
             ->value('id') ?? 0);
         $this->packageId = $deal->package_id;
+        $this->currency = $deal->currency->value;
         $this->finalPrice = $deal->final_price;
 
         $this->paymentTerms = $deal->paymentTerms()->get()
@@ -504,6 +512,42 @@ class DealForm extends Component
         }
     }
 
+    /**
+     * Switching currency re-prices the catalog lines in the new currency's
+     * proposal prices (no conversion) and lets the final price follow the
+     * calculated total again: a figure typed in the old currency means nothing
+     * in the new one.
+     */
+    public function updatedCurrency(): void
+    {
+        $this->currency = $this->currencyEnum()->value;
+
+        $prices = Item::query()
+            ->whereIn('id', collect($this->items)->pluck('item_id'))
+            ->get()
+            ->mapWithKeys(fn (Item $item): array => [$item->id => $item->priceFor($this->currency)]);
+
+        $this->items = collect($this->items)->map(function (array $row) use ($prices): array {
+            $unitPrice = $prices[$row['item_id']] ?? null;
+            $row['default_price'] = $unitPrice;
+
+            if ($row['is_addon']) {
+                $units = $row['quantity'] === null ? 1 : max(1, (int) $row['quantity']);
+                $row['custom_price'] = $unitPrice !== null ? $this->lineTotal($unitPrice, $units) : '';
+            }
+
+            return $row;
+        })->all();
+
+        $this->finalPriceManual = false;
+        $this->syncCalculatedPrice();
+    }
+
+    protected function currencyEnum(): Currency
+    {
+        return Currency::fromValue($this->currency);
+    }
+
     public function updatedPackageId(): void
     {
         // Snapshot current choices, then rebuild base/add-on flags for the new
@@ -556,9 +600,9 @@ class DealForm extends Component
      */
     protected function priceBreakdown(): array
     {
-        $packagePrice = $this->packageId ? Package::whereKey($this->packageId)->value('default_price') : null;
+        $packagePrice = $this->packageId ? Package::find($this->packageId)?->priceFor($this->currency) : null;
 
-        return DealPricing::breakdown(is_numeric($packagePrice) ? (string) $packagePrice : null, $this->items);
+        return DealPricing::breakdown($packagePrice, $this->items);
     }
 
     /**
@@ -720,11 +764,16 @@ class DealForm extends Component
     }
 
     /**
-     * Add-on line price: rate-card unit price × units, rounded to whole IDR.
+     * Add-on line price: rate-card unit price × units — whole rupiah for IDR,
+     * cents kept for USD.
      */
     protected function lineTotal(string $unitPrice, int $units): string
     {
-        return (string) (int) round((float) $unitPrice * $units);
+        $total = (float) $unitPrice * $units;
+
+        return $this->currencyEnum() === Currency::USD
+            ? rtrim(rtrim(number_format(round($total, 2), 2, '.', ''), '0'), '.')
+            : (string) (int) round($total);
     }
 
     public function addPaymentTerm(): void
@@ -847,6 +896,7 @@ class DealForm extends Component
                 'due_date' => $term['due_date'],
                 'amount' => $term['amount'],
             ], array_values($this->paymentTerms)),
+            currency: $this->currencyEnum(),
         );
 
         try {
@@ -991,6 +1041,8 @@ class DealForm extends Component
 
         $this->items = Item::orderBy('name')->get()
             ->map(function (Item $item) use ($packageItems, $dealItemMap): array {
+                $unitPrice = $item->priceFor($this->currency);
+
                 $inDeal = $dealItemMap !== null && array_key_exists($item->id, $dealItemMap);
                 $inPackage = array_key_exists($item->id, $packageItems);
 
@@ -1009,13 +1061,13 @@ class DealForm extends Component
                     'name' => $item->name,
                     'type' => $item->type,
                     'quota' => $item->quota,
-                    'default_price' => $item->default_price !== null ? (string) $item->default_price : null,
+                    'default_price' => $unitPrice,
                     'is_addon' => $isAddon,
                     'checked' => $inDeal || ! $isAddon,
                     'quantity' => $quantity,
                     'custom_price' => match (true) {
                         $inDeal => $dealItemMap[$item->id]['custom_price'],
-                        $isAddon && $item->default_price !== null => $this->lineTotal((string) $item->default_price, $quantity ?? 1),
+                        $isAddon && $unitPrice !== null => $this->lineTotal($unitPrice, $quantity ?? 1),
                         default => '',
                     },
                 ];
@@ -1076,6 +1128,7 @@ class DealForm extends Component
             'picName' => ['required', 'string', 'max:255'],
             'picContact' => ['required', 'string', 'max:255', PhoneNumber::orEmail()],
             'packageId' => ['nullable', 'integer', Rule::exists('packages', 'id')],
+            'currency' => ['required', Rule::enum(Currency::class)],
             'finalPrice' => ['required', 'numeric', 'min:0'],
             'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')],
             'items.*.checked' => ['boolean'],

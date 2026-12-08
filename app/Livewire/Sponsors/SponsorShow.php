@@ -4,6 +4,7 @@ namespace App\Livewire\Sponsors;
 
 use App\Actions\Deal\DeleteDealAssetAction;
 use App\Actions\Deal\StoreDealAssetAction;
+use App\Enums\Currency;
 use App\Enums\PaymentStatus;
 use App\Livewire\Concerns\WithActivityReason;
 use App\Models\ActivityLog;
@@ -12,6 +13,7 @@ use App\Models\DealAsset;
 use App\Models\Package;
 use App\Models\Sponsor;
 use App\Services\DealAssetArchiver;
+use App\Support\Money;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Livewire\Attributes\On;
@@ -149,7 +151,7 @@ class SponsorShow extends Component
             'activityLogs' => $activityLogs,
             'deals' => $deals,
             'items' => $items,
-            'totalValue' => $deals->sum(fn (Deal $d): float => (float) $d->final_price),
+            'totalValue' => Money::formatTotals(Money::totals($deals, fn (Deal $d): string => $d->final_price, fn (Deal $d): Currency => $d->currency)),
             'assetsCount' => $deals->sum(fn (Deal $d): int => $d->assets->count()),
             'topPackage' => $deals->map(fn (Deal $deal): ?Package => $deal->package)->filter()
                 ->sortByDesc(fn (Package $package): float => (float) $package->default_price)->first(),

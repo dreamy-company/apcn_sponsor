@@ -22,7 +22,7 @@
             </x-card>
             <x-card>
                 <h3 class="eyebrow text-base-content/50">{{ __('Total Value') }}</h3>
-                <div class="mt-2 break-words text-xl font-extrabold sm:text-2xl">Rp {{ number_format((float) $totalValue, 0, ',', '.') }}</div>
+                <div class="mt-2 break-words text-xl font-extrabold sm:text-2xl">{{ $totalValue }}</div>
             </x-card>
             <x-card>
                 <h3 class="eyebrow text-base-content/50">{{ __('Items Taken') }}</h3>
@@ -53,7 +53,7 @@
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
                             <x-tier-badge :package="$deal->package" />
-                            <span class="font-bold tabular-nums">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</span>
+                            <span class="font-bold tabular-nums">{{ $deal->money($deal->final_price) }}</span>
                         </div>
                     </div>
                 @empty
@@ -81,7 +81,7 @@
                                 </td>
                                 <td><x-tier-badge :package="$deal->package" /></td>
                                 <td>{{ $deal->doctor?->name ?? '—' }}</td>
-                                <td>Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
+                                <td>{{ $deal->money($deal->final_price) }}</td>
                                 <td>
                                     <span class="badge badge-soft {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">
                                         {{ $deal->status->label() }}

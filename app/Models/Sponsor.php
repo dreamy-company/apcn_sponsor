@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
+use App\Support\Money;
 use Database\Factories\SponsorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -62,6 +64,19 @@ class Sponsor extends Model
     public function deals(): HasMany
     {
         return $this->hasMany(Deal::class);
+    }
+
+    /**
+     * Committed value per currency across the loaded deals (never converted):
+     * "Rp 1.000.000 · USD 12,500.00". Eager-load `deals` to avoid N+1.
+     */
+    public function dealsValueLabel(): string
+    {
+        return Money::formatTotals(Money::totals(
+            $this->deals,
+            fn (Deal $deal): string => $deal->final_price,
+            fn (Deal $deal): Currency => $deal->currency,
+        ));
     }
 
     /** @return MorphMany<Note, $this> */

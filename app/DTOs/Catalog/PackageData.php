@@ -17,5 +17,6 @@ final readonly class PackageData
         public ?int $quota,
         public array $itemIds,
         public array $itemQuantities = [],
+        public ?string $priceUsd = null,
     ) {}
 }

@@ -17,7 +17,7 @@
             <x-card>
                 <h3 class="eyebrow text-base-content/50">{{ __('Default Price') }}</h3>
                 <div class="mt-2 text-2xl font-extrabold">
-                    {{ $item->default_price !== null ? 'Rp '.number_format((float) $item->default_price, 0, ',', '.') : '—' }}
+                    {{ $item->default_price !== null ? \App\Support\Money::format($item->default_price, 'IDR') : '—' }}@if ($item->price_usd !== null)<span class="block text-xs text-base-content/60">{{ \App\Support\Money::format($item->price_usd, 'USD') }}</span>@endif
                 </div>
                 <p class="mt-1 text-sm text-base-content/60">{{ __('Add-on rate card') }}</p>
             </x-card>

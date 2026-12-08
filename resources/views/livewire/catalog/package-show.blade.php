@@ -4,7 +4,7 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h1 class="text-xl font-extrabold tracking-tight md:text-2xl">{{ $package->name }}</h1>
-                <p class="mt-1 text-base-content/60">Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</p>
+                <p class="mt-1 text-base-content/60">{{ \App\Support\Money::format($package->default_price, 'IDR') }}@if ($package->price_usd !== null) · {{ \App\Support\Money::format($package->price_usd, 'USD') }}@endif</p>
             </div>
             <div class="flex gap-3">
                 <x-button :label="__('Back')" icon="o-arrow-left" :link="route('catalog.packages.index')" class="btn-ghost" />
@@ -85,7 +85,7 @@
                                 <td class="hidden sm:table-cell">
                                     <a href="{{ route('deals.show', $deal) }}" class="link" wire:navigate>{{ $deal->deal_number }}</a>
                                 </td>
-                                <td class="whitespace-nowrap">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap">{{ $deal->money($deal->final_price) }}</td>
                                 <td class="hidden sm:table-cell">
                                     <span class="badge badge-soft {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">
                                         {{ $deal->status->label() }}

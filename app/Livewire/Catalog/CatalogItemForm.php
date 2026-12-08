@@ -28,6 +28,9 @@ class CatalogItemForm extends Component
 
     public string $defaultPrice = '';
 
+    /** Proposal add-on price in USD (blank = quoted per deal). */
+    public string $priceUsd = '';
+
     public bool $requiresMaterial = false;
 
     public function mount(?Item $item = null): void
@@ -42,6 +45,7 @@ class CatalogItemForm extends Component
             $this->sharing = $item->sharing instanceof ItemSharing ? $item->sharing->value : '';
             $this->quota = $item->quota;
             $this->defaultPrice = $item->default_price !== null ? (string) $item->default_price : '';
+            $this->priceUsd = $item->price_usd !== null ? (string) $item->price_usd : '';
             $this->requiresMaterial = (bool) $item->requires_material;
         }
     }
@@ -59,6 +63,7 @@ class CatalogItemForm extends Component
             quota: $validated['quota'] !== null && $validated['quota'] !== '' ? (int) $validated['quota'] : null,
             defaultPrice: $validated['defaultPrice'] !== '' && $validated['defaultPrice'] !== null ? (string) $validated['defaultPrice'] : null,
             requiresMaterial: $validated['requiresMaterial'],
+            priceUsd: $validated['priceUsd'] !== '' && $validated['priceUsd'] !== null ? (string) $validated['priceUsd'] : null,
         );
 
         $this->item
@@ -91,6 +96,7 @@ class CatalogItemForm extends Component
             'sharing' => ['nullable', Rule::enum(ItemSharing::class)],
             'quota' => ['nullable', 'integer', 'min:0'],
             'defaultPrice' => ['nullable', 'numeric', 'min:0'],
+            'priceUsd' => ['nullable', 'numeric', 'min:0'],
             'requiresMaterial' => ['boolean'],
         ];
     }

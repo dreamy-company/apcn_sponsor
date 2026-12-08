@@ -44,7 +44,7 @@
                                 <x-tier-badge :package="$sponsor->topPackage()" />
                                 <span class="text-xs text-base-content/60">{{ $sponsor->deals_count }} {{ __('Deals') }}</span>
                             </div>
-                            <span class="font-bold tabular-nums">Rp {{ number_format((float) $sponsor->deals_sum_final_price, 0, ',', '.') }}</span>
+                            <span class="font-bold tabular-nums">{{ $sponsor->dealsValueLabel() }}</span>
                         </div>
                     </div>
                 @empty
@@ -77,7 +77,7 @@
                                     <div class="text-xs text-base-content/50">{{ \App\Support\ContactInfo::display($sponsor->pic_contact) }}</div>
                                 </td>
                                 <td>{{ $sponsor->deals_count }}</td>
-                                <td class="whitespace-nowrap">Rp {{ number_format((float) $sponsor->deals_sum_final_price, 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap">{{ $sponsor->dealsValueLabel() }}</td>
                                 <td>
                                     <div class="flex gap-1">
                                         <x-button :tooltip-left="__('View')" :aria-label="__('View')" icon="o-eye" :link="route('sponsors.show', $sponsor)" class="btn-ghost btn-sm btn-square" />

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\ItemSharing;
 use App\Models\Item;
 use App\Models\Package;
+use App\Support\ProposalUsdPrices;
 use Illuminate\Database\Seeder;
 
 /**
@@ -45,7 +46,10 @@ class SponsorCatalogSeeder extends Seeder
     public function run(): void
     {
         foreach ($this->items() as $item) {
-            Item::updateOrCreate(['name' => $item['name']], $item);
+            Item::updateOrCreate(
+                ['name' => $item['name']],
+                $item + ['price_usd' => ProposalUsdPrices::ITEMS[$item['name']] ?? null],
+            );
         }
 
         $catalog = Item::query()
@@ -56,7 +60,7 @@ class SponsorCatalogSeeder extends Seeder
         foreach ($this->packages() as $name => $data) {
             $package = Package::updateOrCreate(
                 ['name' => $name],
-                ['default_price' => $data['price'], 'quota' => $data['quota']],
+                ['default_price' => $data['price'], 'price_usd' => ProposalUsdPrices::PACKAGES[$name] ?? null, 'quota' => $data['quota']],
             );
 
             $package->items()->sync(

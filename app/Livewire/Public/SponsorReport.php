@@ -2,11 +2,13 @@
 
 namespace App\Livewire\Public;
 
+use App\Enums\Currency;
 use App\Models\Deal;
 use App\Models\Package;
 use App\Models\PaymentTerm;
 use App\Models\Setting;
 use App\Models\Sponsor;
+use App\Support\Money;
 use App\Support\PublicAccess;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -87,7 +89,7 @@ class SponsorReport extends Component
 
         return view('livewire.public.sponsor-report', [
             'deals' => $deals,
-            'totalValue' => $deals->sum(fn ($deal): float => (float) $deal->final_price),
+            'totalValue' => Money::formatTotals(Money::totals($deals, fn (Deal $d): string => $d->final_price, fn (Deal $d): Currency => $d->currency)),
             'topPackage' => $deals->map(fn (Deal $deal): ?Package => $deal->package)->filter()
                 ->sortByDesc(fn (Package $package): float => (float) $package->default_price)->first(),
         ]);

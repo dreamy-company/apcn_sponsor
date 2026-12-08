@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
 use App\Enums\DealStatus;
 use App\Observers\DealObserver;
 use Database\Factories\DealFactory;
@@ -23,11 +24,12 @@ use Illuminate\Support\Carbon;
  * @property int $sponsor_id
  * @property int|null $package_id
  * @property string $final_price
+ * @property Currency $currency Proposal currency of every amount on the deal (never converted).
  * @property DealStatus $status
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['deal_number', 'doctor_id', 'sponsor_id', 'package_id', 'final_price', 'status'])]
+#[Fillable(['deal_number', 'doctor_id', 'sponsor_id', 'package_id', 'final_price', 'currency', 'status'])]
 #[ObservedBy([DealObserver::class])]
 class Deal extends Model
 {
@@ -97,10 +99,19 @@ class Deal extends Model
         return $this->hasMany(DealAsset::class);
     }
 
+    /**
+     * An amount of this deal in its own currency: "Rp 1.000.000" / "USD 12,500.00".
+     */
+    public function money(string|int|float|null $amount): string
+    {
+        return $this->currency->format($amount);
+    }
+
     protected function casts(): array
     {
         return [
             'status' => DealStatus::class,
+            'currency' => Currency::class,
             'final_price' => 'decimal:2',
         ];
     }

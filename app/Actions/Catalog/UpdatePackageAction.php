@@ -14,6 +14,7 @@ class UpdatePackageAction
             $package->update([
                 'name' => $data->name,
                 'default_price' => $data->defaultPrice,
+                'price_usd' => $data->priceUsd,
                 'quota' => $data->quota,
             ]);
 

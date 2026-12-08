@@ -9,9 +9,9 @@
         @php
             $s = $report['summary'];
             $cards = [
-                ['label' => __('Total Committed'), 'value' => 'Rp '.number_format((float) $s['totalCommitted'], 0, ',', '.'), 'sub' => $s['finalizedCount'].' '.__('finalized deals'), 'tone' => 'primary', 'icon' => 'o-banknotes'],
-                ['label' => __('Payments Received'), 'value' => 'Rp '.number_format((float) $s['paidAmount'], 0, ',', '.'), 'sub' => __('received from sponsors'), 'tone' => 'success', 'icon' => 'o-check-circle'],
-                ['label' => __('Outstanding'), 'value' => 'Rp '.number_format((float) $s['outstandingAmount'], 0, ',', '.'), 'sub' => __('awaiting payment'), 'tone' => 'error', 'icon' => 'o-clock'],
+                ['label' => __('Total Committed'), 'value' => \App\Support\Money::formatTotals($s['totalCommitted']), 'sub' => $s['finalizedCount'].' '.__('finalized deals'), 'tone' => 'primary', 'icon' => 'o-banknotes'],
+                ['label' => __('Payments Received'), 'value' => \App\Support\Money::formatTotals($s['paidAmount']), 'sub' => __('received from sponsors'), 'tone' => 'success', 'icon' => 'o-check-circle'],
+                ['label' => __('Outstanding'), 'value' => \App\Support\Money::formatTotals($s['outstandingAmount']), 'sub' => __('awaiting payment'), 'tone' => 'error', 'icon' => 'o-clock'],
                 ['label' => __('Sponsors'), 'value' => $report['sponsorsCount'], 'sub' => $s['dealsCount'].' '.__('deals'), 'tone' => 'info', 'icon' => 'o-building-office-2'],
                 ['label' => __('In Progress'), 'value' => $s['draftCount'], 'sub' => __('awaiting finalization'), 'tone' => 'warning', 'icon' => 'o-document-text'],
                 ['label' => __('Materials'), 'value' => $s['materialReceived'].' / '.$s['materialTotal'], 'sub' => __('received of all required'), 'tone' => 'primary', 'icon' => 'o-cube'],
@@ -62,7 +62,7 @@
                             </div>
                             <div class="flex items-center justify-between text-sm">
                                 <span class="text-xs text-base-content/60">{{ $sponsor->deals_count }} {{ __('Deals') }}</span>
-                                <span class="font-bold tabular-nums">Rp {{ number_format((float) $sponsor->deals_sum_final_price, 0, ',', '.') }}</span>
+                                <span class="font-bold tabular-nums">{{ $sponsor->dealsValueLabel() }}</span>
                             </div>
                         </div>
                     @empty
@@ -89,7 +89,7 @@
                                     </td>
                                     <td><x-tier-badge :package="$sponsor->topPackage()" /></td>
                                     <td class="text-right">{{ $sponsor->deals_count }}</td>
-                                    <td class="whitespace-nowrap text-right">Rp {{ number_format((float) $sponsor->deals_sum_final_price, 0, ',', '.') }}</td>
+                                    <td class="whitespace-nowrap text-right">{{ $sponsor->dealsValueLabel() }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="4" class="text-center text-base-content/50">{{ __('No sponsors yet.') }}</td></tr>
@@ -116,8 +116,8 @@
                                 <x-tier-badge :package="$deal->package" />
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span>{{ __('Committed') }}: <strong class="tabular-nums">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</strong></span>
-                                <span>{{ __('Paid') }}: <strong class="tabular-nums">Rp {{ number_format((float) ($deal->paid_total ?? 0), 0, ',', '.') }}</strong></span>
+                                <span>{{ __('Committed') }}: <strong class="tabular-nums">{{ $deal->money($deal->final_price) }}</strong></span>
+                                <span>{{ __('Paid') }}: <strong class="tabular-nums">{{ $deal->money(($deal->paid_total ?? 0)) }}</strong></span>
                             </div>
                         </div>
                     @empty
@@ -145,8 +145,8 @@
                                         <a href="{{ route('public.report.sponsor', ['token' => $token, 'sponsor' => $deal->sponsor_id]) }}" class="link link-primary" wire:navigate>{{ $deal->sponsor->company_name }}</a>
                                     </td>
                                     <td><x-tier-badge :package="$deal->package" /></td>
-                                    <td class="whitespace-nowrap text-right">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
-                                    <td class="whitespace-nowrap text-right">Rp {{ number_format((float) ($deal->paid_total ?? 0), 0, ',', '.') }}</td>
+                                    <td class="whitespace-nowrap text-right">{{ $deal->money($deal->final_price) }}</td>
+                                    <td class="whitespace-nowrap text-right">{{ $deal->money(($deal->paid_total ?? 0)) }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="5" class="text-center text-base-content/50">{{ __('No finalized deals yet.') }}</td></tr>
@@ -173,7 +173,7 @@
                                 <x-tier-badge :package="$deal->package" />
                             </div>
                             <div class="text-end text-sm font-bold tabular-nums">
-                                Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}
+                                {{ $deal->money($deal->final_price) }}
                             </div>
                         </div>
                     @empty
@@ -200,7 +200,7 @@
                                         <a href="{{ route('public.report.sponsor', ['token' => $token, 'sponsor' => $deal->sponsor_id]) }}" class="link link-primary" wire:navigate>{{ $deal->sponsor->company_name }}</a>
                                     </td>
                                     <td><x-tier-badge :package="$deal->package" /></td>
-                                    <td class="whitespace-nowrap text-right">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
+                                    <td class="whitespace-nowrap text-right">{{ $deal->money($deal->final_price) }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="4" class="text-center text-base-content/50">{{ __('No deals in progress.') }}</td></tr>
@@ -228,9 +228,9 @@
                                     <tr wire:key="pkg-{{ $package->id }}">
                                         <td class="font-semibold">
                                             {{ $package->name }}
-                                            <div class="text-xs font-normal text-base-content/60 sm:hidden lg:block">Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</div>
+                                            <div class="text-xs font-normal text-base-content/60 sm:hidden lg:block">{{ \App\Support\Money::format($package->default_price, 'IDR') }}@if ($package->price_usd !== null) · {{ \App\Support\Money::format($package->price_usd, 'USD') }}@endif</div>
                                         </td>
-                                        <td class="hidden whitespace-nowrap sm:table-cell lg:hidden">Rp {{ number_format((float) $package->default_price, 0, ',', '.') }}</td>
+                                        <td class="hidden whitespace-nowrap sm:table-cell lg:hidden">{{ \App\Support\Money::format($package->default_price, 'IDR') }}@if ($package->price_usd !== null) · {{ \App\Support\Money::format($package->price_usd, 'USD') }}@endif</td>
                                         <td>
                                             <span class="badge badge-soft whitespace-nowrap {{ $package->quota !== null && $package->taken_count >= $package->quota ? 'badge-error' : 'badge-ghost' }}">
                                                 {{ $package->taken_count }} / {{ $package->quota ?? '∞' }}

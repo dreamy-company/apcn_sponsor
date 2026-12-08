@@ -16,5 +16,6 @@ final readonly class ItemData
         public ?int $quota,
         public ?string $defaultPrice,
         public bool $requiresMaterial,
+        public ?string $priceUsd = null,
     ) {}
 }

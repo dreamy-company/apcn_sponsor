@@ -30,10 +30,10 @@
         {{-- Indicator cards --}}
         @php
             $cards = [
-                ['icon' => 'o-banknotes', 'tone' => 'primary', 'value' => 'Rp '.number_format((float) $summary['totalCommitted'], 0, ',', '.'), 'label' => __('Total Committed'), 'sub' => $summary['finalizedCount'].' '.__('finalized deals')],
+                ['icon' => 'o-banknotes', 'tone' => 'primary', 'value' => \App\Support\Money::formatTotals($summary['totalCommitted']), 'label' => __('Total Committed'), 'sub' => $summary['finalizedCount'].' '.__('finalized deals')],
                 ['icon' => 'o-briefcase', 'tone' => 'info', 'value' => $summary['dealsCount'], 'label' => __('Active Deals'), 'sub' => $summary['draftCount'].' '.__('drafts').' · '.$summary['finalizedCount'].' '.__('finalized')],
-                ['icon' => 'o-check-circle', 'tone' => 'success', 'value' => 'Rp '.number_format((float) $summary['paidAmount'], 0, ',', '.'), 'label' => __('Payments Received'), 'sub' => __('received from sponsors')],
-                ['icon' => 'o-clock', 'tone' => 'error', 'value' => 'Rp '.number_format((float) $summary['outstandingAmount'], 0, ',', '.'), 'label' => __('Outstanding'), 'sub' => __('awaiting payment')],
+                ['icon' => 'o-check-circle', 'tone' => 'success', 'value' => \App\Support\Money::formatTotals($summary['paidAmount']), 'label' => __('Payments Received'), 'sub' => __('received from sponsors')],
+                ['icon' => 'o-clock', 'tone' => 'error', 'value' => \App\Support\Money::formatTotals($summary['outstandingAmount']), 'label' => __('Outstanding'), 'sub' => __('awaiting payment')],
                 ['icon' => 'o-cube', 'tone' => 'primary', 'value' => $summary['materialReceived'].' / '.$summary['materialTotal'], 'label' => __('Materials'), 'sub' => __('received of all required')],
                 ['icon' => 'o-document-text', 'tone' => 'warning', 'value' => $summary['draftCount'], 'label' => __('Drafts'), 'sub' => __('awaiting finalization')],
             ];
@@ -128,9 +128,9 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
                             <x-tier-badge :package="$deal->package" />
                             <div class="text-end">
-                                <div class="font-bold tabular-nums">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</div>
+                                <div class="font-bold tabular-nums">{{ $deal->money($deal->final_price) }}</div>
                                 @if ((float) $deal->paid_total > 0)
-                                    <div class="text-xs text-base-content/60 tabular-nums">{{ __('Paid') }}: Rp {{ number_format((float) $deal->paid_total, 0, ',', '.') }}</div>
+                                    <div class="text-xs text-base-content/60 tabular-nums">{{ __('Paid') }}: {{ $deal->money($deal->paid_total) }}</div>
                                 @endif
                             </div>
                         </div>
@@ -163,10 +163,10 @@
                                 <td>{{ $deal->sponsor->company_name }}</td>
                                 <td class="hidden xl:table-cell">{{ $deal->doctor->name }}</td>
                                 <td><x-tier-badge :package="$deal->package" /></td>
-                                <td class="whitespace-nowrap">Rp {{ number_format((float) $deal->final_price, 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap">{{ $deal->money($deal->final_price) }}</td>
                                 <td class="hidden xl:table-cell whitespace-nowrap">
                                     @if ((float) $deal->paid_total > 0)
-                                        Rp {{ number_format((float) $deal->paid_total, 0, ',', '.') }}
+                                        {{ $deal->money($deal->paid_total) }}
                                     @else
                                         <span class="text-base-content/40">—</span>
                                     @endif
