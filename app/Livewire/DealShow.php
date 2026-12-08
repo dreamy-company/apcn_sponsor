@@ -19,6 +19,7 @@ use App\Models\Deal;
 use App\Models\DealAsset;
 use App\Models\MaterialDeadline;
 use App\Models\PaymentTerm;
+use App\Models\SponsorDocument;
 use App\Services\DealAssetArchiver;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -53,7 +54,9 @@ class DealShow extends Component
         abort_unless(auth()->user()->isJ4u(), 403);
 
         $this->deal = $deal->load([
-            'sponsor',
+            'sponsor.emails',
+            'sponsor.contacts',
+            'sponsor.documents',
             'doctor',
             'package',
             'items',
@@ -230,6 +233,19 @@ class DealShow extends Component
         $this->deal->load('paymentTerms', 'activityLogs.user');
 
         $this->success(__('Transfer proof removed.'));
+    }
+
+    /**
+     * Download a supporting document of this deal's company (tracing).
+     */
+    public function downloadDocument(int $documentId): StreamedResponse
+    {
+        $this->authorizeJ4u();
+
+        return SponsorDocument::query()
+            ->where('sponsor_id', $this->deal->sponsor_id)
+            ->findOrFail($documentId)
+            ->download();
     }
 
     public function downloadProof(int $paymentTermId): StreamedResponse

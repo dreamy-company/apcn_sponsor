@@ -94,6 +94,9 @@
             <livewire:notes.notes-panel :notable="$deal" section="general" :key="'notes-general-'.$deal->id" />
         </x-card>
 
+        {{-- Company details & supporting documents (tracing) --}}
+        <x-company-details :sponsor="$deal->sponsor" />
+
         {{-- Items --}}
         <x-card>
             <h2 class="text-lg font-extrabold">{{ __('Items') }}</h2>

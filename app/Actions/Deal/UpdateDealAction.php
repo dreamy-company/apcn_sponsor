@@ -65,6 +65,7 @@ class UpdateDealAction
                     ->whereDoesntHave('deals')
                     ->whereDoesntHave('notes')
                     ->whereDoesntHave('activityLogs')
+                    ->whereDoesntHave('documents')
                     ->delete();
             }
 

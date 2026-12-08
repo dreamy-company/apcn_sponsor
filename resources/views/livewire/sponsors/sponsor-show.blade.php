@@ -34,6 +34,9 @@
             </x-card>
         </div>
 
+        {{-- Company details & supporting documents (J4U only, for tracing) --}}
+        <x-company-details :sponsor="$sponsor" editable />
+
         {{-- Sponsor materials: Google Drive folder shared with the sponsor --}}
         <x-card>
             <div class="flex flex-wrap items-start justify-between gap-3">

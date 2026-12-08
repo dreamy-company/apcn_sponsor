@@ -20,10 +20,15 @@ use Illuminate\Support\Str;
  * @property string $pic_name
  * @property string $pic_contact
  * @property string|null $drive_url Google Drive folder shared with the sponsor for materials.
+ * @property string|null $legal_name
+ * @property string|null $address
+ * @property string|null $npwp
+ * @property string|null $billing_address
+ * @property string|null $company_notes
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['company_name', 'pic_name', 'pic_contact', 'drive_url'])]
+#[Fillable(['company_name', 'pic_name', 'pic_contact', 'drive_url', 'legal_name', 'address', 'npwp', 'billing_address', 'company_notes'])]
 class Sponsor extends Model
 {
     /** @use HasFactory<SponsorFactory> */
@@ -59,6 +64,24 @@ class Sponsor extends Model
             ['normalized_name' => self::normalizeName($companyName)],
             ['company_name' => trim($companyName)],
         );
+    }
+
+    /** @return HasMany<SponsorEmail, $this> */
+    public function emails(): HasMany
+    {
+        return $this->hasMany(SponsorEmail::class)->orderBy('id');
+    }
+
+    /** @return HasMany<SponsorContact, $this> */
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(SponsorContact::class)->orderBy('id');
+    }
+
+    /** @return HasMany<SponsorDocument, $this> */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(SponsorDocument::class)->latest('id');
     }
 
     /** @return HasMany<Deal, $this> */

@@ -17,6 +17,7 @@ use App\Livewire\Doctors\DoctorIndex;
 use App\Livewire\Public\DoctorPortal;
 use App\Livewire\Public\SponsorReport;
 use App\Livewire\Public\SponsorshipReport;
+use App\Livewire\Sponsors\SponsorCompanyForm;
 use App\Livewire\Sponsors\SponsorIndex;
 use App\Livewire\Sponsors\SponsorShow;
 use App\Livewire\Users\UserForm;
@@ -66,6 +67,7 @@ Route::middleware(['auth', 'role:j4u'])->group(function () {
     // Sponsors — companies and everything they took
     Route::prefix('sponsors')->group(function () {
         Route::get('/', SponsorIndex::class)->name('sponsors.index');
+        Route::get('/{sponsor}/company', SponsorCompanyForm::class)->name('sponsors.company');
         Route::get('/{sponsor}', SponsorShow::class)->name('sponsors.show');
     });
 

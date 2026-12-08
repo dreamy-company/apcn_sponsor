@@ -4,18 +4,22 @@ namespace App\Livewire\Sponsors;
 
 use App\Actions\Deal\DeleteDealAssetAction;
 use App\Actions\Deal\StoreDealAssetAction;
+use App\Actions\Sponsor\StoreSponsorDocumentAction;
 use App\Actions\Sponsor\UpdateSponsorDriveLinkAction;
 use App\Enums\Currency;
 use App\Enums\PaymentStatus;
+use App\Enums\SponsorDocumentType;
 use App\Livewire\Concerns\WithActivityReason;
 use App\Models\ActivityLog;
 use App\Models\Deal;
 use App\Models\DealAsset;
 use App\Models\Package;
 use App\Models\Sponsor;
+use App\Models\SponsorDocument;
 use App\Services\DealAssetArchiver;
 use App\Support\Money;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -44,6 +48,13 @@ class SponsorShow extends Component
      * @var array<int, array<int, string>>
      */
     public array $dealAssetNames = [];
+
+    /** Supporting document being uploaded by J4U. */
+    public ?TemporaryUploadedFile $documentUpload = null;
+
+    public string $documentType = 'letter_of_agreement';
+
+    public string $documentName = '';
 
     /** Google Drive link being edited. */
     public string $driveUrl = '';
@@ -98,6 +109,7 @@ class SponsorShow extends Component
     {
         return [
             'deleteAsset' => __('Remove this asset?'),
+            'deleteDocument' => __('Remove this supporting document?'),
         ];
     }
 
@@ -138,6 +150,53 @@ class SponsorShow extends Component
         $this->closeReasonModal();
 
         $this->success(__('Asset removed.'));
+    }
+
+    public function uploadDocument(): void
+    {
+        $this->authorizeJ4u();
+
+        $this->validate([
+            'documentUpload' => ['required', ...SponsorDocument::uploadRules()],
+            'documentType' => ['required', Rule::enum(SponsorDocumentType::class)],
+            'documentName' => ['nullable', 'string', 'max:255'],
+        ], [], ['documentUpload' => __('document')]);
+
+        app(StoreSponsorDocumentAction::class)->store(
+            $this->sponsor,
+            $this->documentUpload,
+            SponsorDocumentType::from($this->documentType),
+            $this->documentName,
+            auth()->user()->id,
+        );
+
+        $this->reset('documentUpload', 'documentName');
+        $this->documentType = SponsorDocumentType::LetterOfAgreement->value;
+
+        $this->success(__('Document uploaded.'));
+    }
+
+    public function downloadDocument(int $documentId): StreamedResponse
+    {
+        $this->authorizeJ4u();
+
+        return $this->sponsorDocument($documentId)->download();
+    }
+
+    public function deleteDocument(int $documentId): void
+    {
+        $this->authorizeJ4u();
+
+        app(StoreSponsorDocumentAction::class)->delete($this->sponsorDocument($documentId), $this->activityContext());
+
+        $this->closeReasonModal();
+
+        $this->success(__('Document removed.'));
+    }
+
+    protected function sponsorDocument(int $documentId): SponsorDocument
+    {
+        return SponsorDocument::query()->where('sponsor_id', $this->sponsor->id)->findOrFail($documentId);
     }
 
     public function downloadAsset(int $assetId): StreamedResponse
