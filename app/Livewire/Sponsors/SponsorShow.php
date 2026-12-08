@@ -4,6 +4,7 @@ namespace App\Livewire\Sponsors;
 
 use App\Actions\Deal\DeleteDealAssetAction;
 use App\Actions\Deal\StoreDealAssetAction;
+use App\Actions\Sponsor\UpdateSponsorDriveLinkAction;
 use App\Enums\Currency;
 use App\Enums\PaymentStatus;
 use App\Livewire\Concerns\WithActivityReason;
@@ -44,11 +45,50 @@ class SponsorShow extends Component
      */
     public array $dealAssetNames = [];
 
+    /** Google Drive link being edited. */
+    public string $driveUrl = '';
+
+    public bool $editingDrive = false;
+
     public function mount(Sponsor $sponsor): void
     {
         abort_unless(auth()->user()->isJ4u(), 403);
 
         $this->sponsor = $sponsor;
+        $this->driveUrl = (string) $sponsor->drive_url;
+    }
+
+    public function editDriveLink(): void
+    {
+        $this->authorizeJ4u();
+
+        $this->driveUrl = (string) $this->sponsor->drive_url;
+        $this->resetValidation('driveUrl');
+        $this->editingDrive = true;
+    }
+
+    public function cancelDriveLink(): void
+    {
+        $this->driveUrl = (string) $this->sponsor->drive_url;
+        $this->resetValidation('driveUrl');
+        $this->editingDrive = false;
+    }
+
+    public function saveDriveLink(): void
+    {
+        $this->authorizeJ4u();
+
+        $this->validate([
+            'driveUrl' => ['nullable', 'string', 'max:2048', 'url:https'],
+        ], [], ['driveUrl' => __('Google Drive link')]);
+
+        app(UpdateSponsorDriveLinkAction::class)->execute($this->sponsor, $this->driveUrl);
+
+        $this->sponsor->refresh();
+        $this->driveUrl = (string) $this->sponsor->drive_url;
+        $this->editingDrive = false;
+
+        $this->success(__('Google Drive link saved.'));
     }
 
     /**

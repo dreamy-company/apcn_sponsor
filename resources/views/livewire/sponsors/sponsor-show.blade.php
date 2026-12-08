@@ -34,6 +34,61 @@
             </x-card>
         </div>
 
+        {{-- Sponsor materials: Google Drive folder shared with the sponsor --}}
+        <x-card>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 class="text-lg font-extrabold">{{ __('Sponsor Materials (Google Drive)') }}</h2>
+                    <p class="mt-1 text-sm text-base-content/60">{{ __('Share this folder with the sponsor to collect logos, designs, videos and other documents.') }}</p>
+                </div>
+                @if (! $editingDrive)
+                    <x-button
+                        :label="$sponsor->drive_url ? __('Edit link') : __('Add link')"
+                        :icon="$sponsor->drive_url ? 'o-pencil' : 'o-plus'"
+                        wire:click="editDriveLink"
+                        class="btn-soft btn-primary btn-sm"
+                    />
+                @endif
+            </div>
+
+            @if ($editingDrive)
+                <form wire:submit="saveDriveLink" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
+                    <div class="flex-1">
+                        <x-input
+                            wire:model="driveUrl"
+                            type="url"
+                            icon="o-link"
+                            :placeholder="__('https://drive.google.com/drive/folders/...')"
+                            :hint="__('Leave empty to remove the link.')"
+                            autofocus
+                        />
+                    </div>
+                    <div class="flex gap-2">
+                        <x-button :label="__('Cancel')" type="button" wire:click="cancelDriveLink" class="btn-ghost" />
+                        <x-button :label="__('Save')" type="submit" class="btn-primary" spinner="saveDriveLink" />
+                    </div>
+                </form>
+            @elseif ($sponsor->drive_url)
+                <div class="mt-4 flex flex-wrap items-center gap-2 rounded-box bg-base-200 px-3 py-2" x-data="{ copied: false }">
+                    <x-icon name="o-folder" class="h-5 w-5 shrink-0 text-primary" />
+                    <a href="{{ $sponsor->drive_url }}" target="_blank" rel="noopener noreferrer" class="link link-primary min-w-0 flex-1 truncate text-sm">{{ $sponsor->drive_url }}</a>
+                    <button
+                        type="button"
+                        class="btn btn-ghost btn-xs"
+                        x-on:click="navigator.clipboard.writeText(@js($sponsor->drive_url)); copied = true; setTimeout(() => copied = false, 1500)"
+                    >
+                        <x-icon name="o-clipboard-document" class="h-4 w-4" />
+                        <span x-text="copied ? @js(__('Copied')) : @js(__('Copy'))"></span>
+                    </button>
+                    <a href="{{ $sponsor->drive_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-xs">
+                        <x-icon name="o-arrow-top-right-on-square" class="h-4 w-4" /> {{ __('Open') }}
+                    </a>
+                </div>
+            @else
+                <p class="mt-4 text-sm text-base-content/50">{{ __('No Google Drive link yet.') }}</p>
+            @endif
+        </x-card>
+
         {{-- Deals --}}
         <x-card>
             <h2 class="text-lg font-extrabold">{{ __('Deals') }}</h2>

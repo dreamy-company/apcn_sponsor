@@ -19,10 +19,11 @@ use Illuminate\Support\Str;
  * @property string $normalized_name Matching key, kept in sync with company_name on save (unique).
  * @property string $pic_name
  * @property string $pic_contact
+ * @property string|null $drive_url Google Drive folder shared with the sponsor for materials.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['company_name', 'pic_name', 'pic_contact'])]
+#[Fillable(['company_name', 'pic_name', 'pic_contact', 'drive_url'])]
 class Sponsor extends Model
 {
     /** @use HasFactory<SponsorFactory> */

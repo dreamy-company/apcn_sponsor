@@ -41,6 +41,7 @@ class ActivityLog extends Model
         'deal.asset_uploaded' => 'Asset uploaded',
         'deal.asset_deleted' => 'Asset removed',
         'sponsor.updated' => 'Sponsor updated',
+        'sponsor.drive_link_updated' => 'Google Drive link updated',
         'payment_term.created' => 'Payment term added',
         'payment_term.updated' => 'Payment term updated',
         'payment_term.deleted' => 'Payment term removed',
@@ -89,7 +90,7 @@ class ActivityLog extends Model
 
         return match (true) {
             $this->action === 'deal.items_updated' => NoteSection::Items,
-            str_starts_with($this->action, 'deal.asset_') => NoteSection::Assets,
+            str_starts_with($this->action, 'deal.asset_'), $this->action === 'sponsor.drive_link_updated' => NoteSection::Assets,
             str_starts_with($this->action, 'payment_term.') => NoteSection::Payments,
             str_starts_with($this->action, 'material_deadline.') => NoteSection::Materials,
             default => NoteSection::General,

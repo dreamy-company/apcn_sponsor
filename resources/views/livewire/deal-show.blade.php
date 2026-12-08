@@ -71,6 +71,11 @@
                 <div>
                     <span class="eyebrow text-base-content/50">{{ __('Company') }}</span>
                     <div class="mt-1 text-sm font-semibold">{{ $deal->sponsor->company_name }}</div>
+                    @if ($deal->sponsor->drive_url)
+                        <a href="{{ $deal->sponsor->drive_url }}" target="_blank" rel="noopener noreferrer" class="link link-primary inline-flex items-center gap-1 text-xs">
+                            <x-icon name="o-folder" class="h-3.5 w-3.5" /> {{ __('Materials (Google Drive)') }}
+                        </a>
+                    @endif
                 </div>
                 <div>
                     <span class="eyebrow text-base-content/50">{{ __('PIC') }}</span>
