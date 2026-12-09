@@ -22,6 +22,8 @@ class SponsorSeeder extends Seeder
         ['company_name' => 'PT Neuro Care', 'pic_name' => 'Bayu Saputra', 'pic_contact' => '+62 857 9300 4000'],
         ['company_name' => 'PT Global Diagnostik', 'pic_name' => 'Citra Lestari', 'pic_contact' => '+62 812 9400 5000'],
         ['company_name' => 'PT Prospek Farma', 'pic_name' => 'Taufik Hidayat', 'pic_contact' => '+62 821 9500 6000'],
+        ['company_name' => 'Global Renal Pharma Ltd', 'pic_name' => 'Sarah Thompson', 'pic_contact' => 'sarah@globalrenal.test'],
+        ['company_name' => 'Asia Dialysis Devices Pte Ltd', 'pic_name' => 'Kenji Tan', 'pic_contact' => '+65 8123 4567'],
     ];
 
     public function run(): void

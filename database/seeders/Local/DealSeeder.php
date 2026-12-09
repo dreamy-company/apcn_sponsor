@@ -6,6 +6,7 @@ use App\Actions\Deal\CreateDealAction;
 use App\Actions\Deal\FinalizeDealAction;
 use App\DTOs\Activity\ActivityContext;
 use App\DTOs\Deal\DealData;
+use App\Enums\Currency;
 use App\Enums\NoteChannel;
 use App\Models\Deal;
 use App\Models\Item;
@@ -28,7 +29,9 @@ class DealSeeder extends Seeder
     /**
      * months: due date offset from today (negative = already due).
      *
-     * @return list<array{doctor: string, sponsor: string, package: string|null, addons: list<array{item: string, quantity: int, price: int|null}>, final_price: int, finalize: bool, terms: list<array{description: string, months: int, amount: int}>}>
+     * currency defaults to IDR. USD deals use the proposal's USD prices (never converted).
+     *
+     * @return list<array{doctor: string, sponsor: string, package: string|null, currency?: string, addons: list<array{item: string, quantity: int, price: int|null}>, final_price: int, finalize: bool, terms: list<array{description: string, months: int, amount: int}>}>
      */
     public static function deals(): array
     {
@@ -105,6 +108,27 @@ class DealSeeder extends Seeder
                 'terms' => [],
             ],
             [
+                // USD deals — prices as printed in the proposal (Platinum USD 100,000).
+                'doctor' => 'local-doctor-sari', 'sponsor' => 'Global Renal Pharma Ltd', 'package' => 'Platinum', 'currency' => 'USD',
+                'addons' => [], 'final_price' => 100_000, 'finalize' => true,
+                'terms' => [
+                    ['description' => 'Term 1 (50%)', 'months' => -1, 'amount' => 50_000],
+                    ['description' => 'Term 2 (50%)', 'months' => 4, 'amount' => 50_000],
+                ],
+            ],
+            [
+                // USD custom-only draft: Exhibition Booth Only USD 6,000/unit, Exhibitor Spotlight USD 15,000.
+                'doctor' => 'local-doctor-hendra', 'sponsor' => 'Asia Dialysis Devices Pte Ltd', 'package' => null, 'currency' => 'USD',
+                'addons' => [
+                    ['item' => 'Booth 3x3m', 'quantity' => 2, 'price' => 12_000],
+                    ['item' => 'Spotlight Session — Exhibition Gallery (20–30 min)', 'quantity' => 1, 'price' => 15_000],
+                ],
+                'final_price' => 27_000, 'finalize' => false,
+                'terms' => [
+                    ['description' => 'Full payment', 'months' => 2, 'amount' => 27_000],
+                ],
+            ],
+            [
                 'doctor' => 'local-doctor-budi', 'sponsor' => 'PT Neuro Care', 'package' => null,
                 'addons' => [['item' => 'Push Notification (App, per notification)', 'quantity' => 4, 'price' => 120_000_000]],
                 'final_price' => 480_000_000, 'finalize' => false,
@@ -153,6 +177,7 @@ class DealSeeder extends Seeder
                     'due_date' => now()->addMonths($term['months'])->toDateString(),
                     'amount' => (string) $term['amount'],
                 ], $plan['terms']),
+                currency: Currency::from($plan['currency'] ?? 'IDR'),
             ));
 
             if ($plan['finalize']) {

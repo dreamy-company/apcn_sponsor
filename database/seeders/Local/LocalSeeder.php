@@ -17,14 +17,20 @@ use RuntimeException;
  * Every J4U login uses the password "password" (see LocalUserSeeder).
  *
  * Table → seeder
- *   settings                         SettingSeeder
+ *   settings                         SettingSeeder (access code, report link, invoice issuer)
  *   users                            LocalUserSeeder (J4U logins + non-login doctors)
  *   items, packages, package_item    SponsorCatalogSeeder (the real catalog)
  *   sponsors                         SponsorSeeder
- *   deals, deal_items                DealSeeder (through CreateDealAction / FinalizeDealAction)
+ *   pics                             PicSeeder
+ *   sponsor_emails, sponsor_contacts CompanyDetailsSeeder (+ legal data, Google Drive link)
+ *   sponsor_documents                SponsorDocumentSeeder (Letter of Agreement + other, private disk)
+ *   deals, deal_items                DealSeeder (through CreateDealAction / FinalizeDealAction; IDR + USD)
+ *   deal_number_sequences            filled by DealNumber while creating deals
  *   payment_terms                    PaymentTermSeeder (paid status + transfer proofs)
  *   material_deadlines               generated on finalization; MaterialDeadlineSeeder sets due dates / received
  *   deal_assets                      DealAssetSeeder (small files on the private disk)
+ *   payment_terms (restructure/invoice) InvoiceSeeder (2 → 4 terms on a finalized deal, invoice numbers)
+ *   notes                            NoteSeeder (deal sections + sponsors)
  *   activity_logs                    written by the actions and observers above, attributed to the admin
  *
  * Safe to re-run: existing rows are updated, never duplicated.
@@ -42,6 +48,7 @@ class LocalSeeder extends Seeder
             LocalUserSeeder::class,
             SponsorCatalogSeeder::class,
             SponsorSeeder::class,
+            PicSeeder::class,
         ]);
 
         // The activity ledger records who made each change: attribute the
@@ -54,6 +61,10 @@ class LocalSeeder extends Seeder
                 PaymentTermSeeder::class,
                 MaterialDeadlineSeeder::class,
                 DealAssetSeeder::class,
+                CompanyDetailsSeeder::class,
+                SponsorDocumentSeeder::class,
+                InvoiceSeeder::class,
+                NoteSeeder::class,
             ]);
         } finally {
             Auth::forgetUser();
