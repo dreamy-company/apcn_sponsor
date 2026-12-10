@@ -86,7 +86,7 @@
                 </div>
                 <div>
                     <span class="eyebrow text-base-content/50">{{ __('Doctor (Initiator)') }}</span>
-                    <div class="mt-1 text-sm font-semibold">{{ $deal->doctor->name }}</div>
+                    <div class="mt-1 text-sm font-semibold">{{ $deal->doctorNames() }}</div>
                 </div>
                 <div>
                     <span class="eyebrow text-base-content/50">{{ __('Created') }}</span>

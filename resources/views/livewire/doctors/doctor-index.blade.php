@@ -51,7 +51,7 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
-                            <span class="text-xs text-base-content/60">{{ $doctor->deals_count }} {{ __('Deals') }}</span>
+                            <span class="text-xs text-base-content/60">{{ $doctor->deals_count + $doctor->co_deals_count }} {{ __('Deals') }}</span>
                             <x-copy-field :value="$doctor->publicUrl()" :copy-label="__('Copy link')" button-only />
                         </div>
                     </div>
@@ -77,7 +77,7 @@
                             <tr wire:key="{{ $doctor->id }}">
                                 <td class="font-semibold">{{ $doctor->name }}</td>
                                 <td>{{ \App\Support\ContactInfo::display($doctor->phone) ?: '—' }}</td>
-                                <td>{{ $doctor->deals_count }}</td>
+                                <td>{{ $doctor->deals_count + $doctor->co_deals_count }}</td>
                                 <td>
                                     <x-copy-field :value="$doctor->publicUrl()" :copy-label="__('Copy link')" button-only />
                                 </td>

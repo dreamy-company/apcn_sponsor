@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 
 class CreateDealAction
 {
+    public function __construct(private readonly SyncDealDoctorsAction $syncDoctors) {}
+
     /**
      * Create a sponsor + draft deal with its items and payment terms atomically.
      */
@@ -47,6 +49,11 @@ class CreateDealAction
             });
 
             ActivityLogger::log($deal->id, 'deal.created', $deal->getAttributes());
+
+            // The lead alone is already in deal.created.
+            if ($data->coDoctorIds !== []) {
+                $this->syncDoctors->execute($deal, $data->coDoctorIds, $deal->doctorNameList());
+            }
 
             // An existing sponsor's PIC refreshed from this deal's form.
             if ($sponsorChanges !== []) {

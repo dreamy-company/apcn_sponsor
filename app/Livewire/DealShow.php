@@ -58,6 +58,7 @@ class DealShow extends Component
             'sponsor.contacts',
             'sponsor.documents',
             'doctor',
+            'coDoctors',
             'package',
             'items',
             'paymentTerms',

@@ -148,7 +148,7 @@ class FinalPriceAutoTest extends TestCase
     private function stepTwo(): Testable
     {
         return Livewire::test(DealForm::class)
-            ->set('doctorId', User::factory()->doctor()->create()->id)
+            ->set('doctorIds', [User::factory()->doctor()->create()->id])
             ->set('companyName', 'PT Harga Otomatis')
             ->set('picName', 'Rina')
             ->set('picContact', '081234567890')

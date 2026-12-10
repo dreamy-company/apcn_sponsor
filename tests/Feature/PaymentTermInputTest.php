@@ -160,7 +160,7 @@ class PaymentTermInputTest extends TestCase
         $item = Item::factory()->create();
 
         $form = Livewire::test(DealForm::class)
-            ->set('doctorId', $doctor->id)
+            ->set('doctorIds', [$doctor->id])
             ->set('companyName', 'PT Termin Sejahtera')
             ->set('picName', 'Budi')
             ->set('picContact', '+62 812 0000 0000')

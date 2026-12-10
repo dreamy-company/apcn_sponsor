@@ -31,7 +31,7 @@ class DashboardService
     public function summary(?int $doctorId = null): array
     {
         $deals = Deal::query()
-            ->when($doctorId !== null, fn ($q) => $q->where('doctor_id', $doctorId))
+            ->when($doctorId !== null, fn ($q) => $q->forDoctor($doctorId))
             ->get(['id', 'status', 'final_price', 'currency']);
 
         $dealIds = $deals->pluck('id');
@@ -74,9 +74,9 @@ class DashboardService
     public function recentDeals(?int $doctorId = null, int $limit = 5): Collection
     {
         return Deal::query()
-            ->with(['sponsor', 'doctor', 'package'])
+            ->with(['sponsor', 'doctor', 'coDoctors', 'package'])
             ->withSum(['paymentTerms as paid_total' => fn ($q) => $q->where('status', PaymentStatus::Paid)], 'amount')
-            ->when($doctorId !== null, fn ($q) => $q->where('doctor_id', $doctorId))
+            ->when($doctorId !== null, fn ($q) => $q->forDoctor($doctorId))
             ->latest()
             ->limit($limit)
             ->get();

@@ -194,7 +194,7 @@ class DealFormBehaviorTest extends TestCase
         $doctor = User::where('name', 'Dr. Tanpa Telepon')->firstOrFail();
 
         $this->assertNull($doctor->phone);
-        $form->assertSet('doctorId', $doctor->id);
+        $form->assertSet('doctorIds', [$doctor->id]);
     }
 
     // ---- Edit mode -----------------------------------------------------------
@@ -217,7 +217,7 @@ class DealFormBehaviorTest extends TestCase
     private function wizardAtStepTwo(): Testable
     {
         return Livewire::test(DealForm::class)
-            ->set('doctorId', User::factory()->doctor()->create()->id)
+            ->set('doctorIds', [User::factory()->doctor()->create()->id])
             ->set('companyName', 'PT Karakter')
             ->set('picName', 'A')
             ->set('picContact', '081234567890')

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Doctors;
 
+use App\Models\Deal;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\View\View;
@@ -42,7 +43,7 @@ class DoctorIndex extends Component
 
         $doctor = User::doctors()->findOrFail($doctorId);
 
-        if ($doctor->deals()->exists()) {
+        if (Deal::query()->forDoctor($doctor->id)->exists()) {
             $this->error(__('This doctor has deals and cannot be deleted.'));
 
             return;
@@ -57,7 +58,7 @@ class DoctorIndex extends Component
     {
         return view('livewire.doctors.doctor-index', [
             'doctors' => User::doctors()
-                ->withCount('deals')
+                ->withCount(['deals', 'coDeals'])
                 ->when($this->search !== '', fn ($q) => $q->where('name', 'like', '%'.$this->search.'%'))
                 ->orderBy('name')
                 ->get(),

@@ -8,7 +8,7 @@
             4 => ['label' => __('Summary'), 'desc' => __('Review & save')],
         ];
         $checkedItems = collect($items)->where('checked', true);
-        $selectedDoctor = $doctors->firstWhere('id', $doctorId);
+        $selectedDoctors = collect($doctorIds)->map(fn ($id) => $doctors->firstWhere('id', (int) $id)?->name)->filter()->implode(' · ');
         $selectedPackage = $packages->firstWhere('id', $packageId);
         $termSummary = \App\Support\PaymentTermMath::summary($finalPrice, $paymentTerms);
         $termsTotal = $termSummary['total'];
@@ -87,15 +87,20 @@
 
                         <div class="mt-4 grid gap-4 sm:grid-cols-2">
                             <div>
-                                <x-select
-                                    :label="__('Doctor (Initiator)')"
-                                    wire:model="doctorId"
-                                    required
-                                    :options="$doctors"
-                                    option-value="id"
-                                    option-label="name"
-                                    :placeholder="__('Select doctor...')"
-                                />
+                                {{-- Re-keyed when a doctor is added: the component reads its options once. --}}
+                                <div wire:key="doctor-picker-{{ $doctors->count() }}">
+                                    <x-choices-offline
+                                        :label="__('Doctor (Initiator)')"
+                                        wire:model="doctorIds"
+                                        required
+                                        searchable
+                                        :options="$doctors->map->only(['id', 'name'])->values()"
+                                        :placeholder="__('Select doctor...')"
+                                        :no-result-text="__('No doctors found.')"
+                                        :hint="__('You can pick more than one. The first is the lead initiator.')"
+                                    />
+                                </div>
+                                @error('doctorIds.*') <div class="mt-1 text-xs text-error">{{ $message }}</div> @enderror
                                 <x-button
                                     type="button"
                                     icon="o-plus"
@@ -613,7 +618,7 @@
 
                         <div class="mt-4 space-y-4">
                             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                <div><span class="eyebrow text-base-content/50">{{ __('Doctor') }}</span><div class="mt-1 text-sm font-semibold">{{ $selectedDoctor?->name ?? '—' }}</div></div>
+                                <div><span class="eyebrow text-base-content/50">{{ __('Doctor') }}</span><div class="mt-1 text-sm font-semibold">{{ $selectedDoctors ?: '—' }}</div></div>
                                 <div><span class="eyebrow text-base-content/50">{{ __('Company') }}</span><div class="mt-1 text-sm font-semibold">{{ $companyName ?: '—' }}</div></div>
                                 <div><span class="eyebrow text-base-content/50">{{ __('PIC') }}</span><div class="mt-1 text-sm font-semibold">{{ $picName ?: '—' }}</div><div class="text-xs text-base-content/50">{{ \App\Support\ContactInfo::display($picContact) }}</div></div>
                                 <div><span class="eyebrow text-base-content/50">{{ __('Package') }}</span><div class="mt-1 text-sm font-semibold">{{ $selectedPackage?->name ?? __('Custom') }}</div></div>
@@ -796,7 +801,7 @@
             <div class="mt-4 space-y-2 rounded-box bg-base-200 p-4 text-sm">
                 <div class="flex justify-between gap-4">
                     <span class="text-base-content/60">{{ __('Doctor') }}</span>
-                    <span class="font-semibold text-end">{{ $selectedDoctor?->name ?? '—' }}</span>
+                    <span class="font-semibold text-end">{{ $selectedDoctors ?: '—' }}</span>
                 </div>
                 <div class="flex justify-between gap-4">
                     <span class="text-base-content/60">{{ __('Company') }}</span>

@@ -228,7 +228,7 @@ class SponsorShow extends Component
     public function render(): View
     {
         $deals = $this->sponsor->deals()
-            ->with(['package', 'items', 'paymentTerms', 'assets.uploadedBy', 'doctor'])
+            ->with(['package', 'items', 'paymentTerms', 'assets.uploadedBy', 'doctor', 'coDoctors'])
             ->latest()
             ->get();
 

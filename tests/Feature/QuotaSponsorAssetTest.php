@@ -113,7 +113,7 @@ class QuotaSponsorAssetTest extends TestCase
         $full->items()->attach($item->id, ['is_addon' => true]);
 
         Livewire::test(DealForm::class)
-            ->set('doctorId', $doctor->id)
+            ->set('doctorIds', [$doctor->id])
             ->set('companyName', 'PT Baru')
             ->set('picName', 'Andi')
             ->set('picContact', '+62 811 1111 1111')
@@ -208,7 +208,7 @@ class QuotaSponsorAssetTest extends TestCase
         $item = Item::factory()->create();
 
         Livewire::test(DealForm::class)
-            ->set('doctorId', $doctor->id)
+            ->set('doctorIds', [$doctor->id])
             ->set('companyName', 'PT Asset')
             ->set('picName', 'Sari')
             ->set('picContact', '+62 813 2222 2222')

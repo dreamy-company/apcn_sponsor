@@ -122,7 +122,7 @@ class ContactInputTest extends TestCase
     private function initiation(string $contact): Testable
     {
         return Livewire::test(DealForm::class)
-            ->set('doctorId', User::factory()->doctor()->create()->id)
+            ->set('doctorIds', [User::factory()->doctor()->create()->id])
             ->set('companyName', 'PT Kontak')
             ->set('picName', 'Rina')
             ->set('picContact', $contact);
@@ -133,7 +133,7 @@ class ContactInputTest extends TestCase
         $item = Item::factory()->create();
 
         $form = Livewire::test(DealForm::class)
-            ->set('doctorId', User::factory()->doctor()->create()->id)
+            ->set('doctorIds', [User::factory()->doctor()->create()->id])
             ->set('companyName', $company)
             ->set('picName', 'Rina')
             ->set('picContact', $contact)

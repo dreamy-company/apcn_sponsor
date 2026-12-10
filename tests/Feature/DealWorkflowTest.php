@@ -32,7 +32,7 @@ class DealWorkflowTest extends TestCase
         $package->items()->attach($baseItem->id);
 
         Livewire::test(DealForm::class)
-            ->set('doctorId', $doctor->id)
+            ->set('doctorIds', [$doctor->id])
             ->set('companyName', 'PT Contoh Sejahtera')
             ->set('picName', 'Budi Santoso')
             ->set('picContact', '+62 812 0000 0000')

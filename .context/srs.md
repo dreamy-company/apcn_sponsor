@@ -117,7 +117,7 @@ Requirements are tagged **FR-<n>**. Priority: **M** (must), **S** (should), **C*
 | ID | Priority | Status | Requirement |
 |---|---|---|---|
 | FR-10 | M | Done | The system shall generate a unique `deal_number` automatically on creation: `J4U-<year>-NNNN`, where NNNN is the deal's auto-increment id (race-free). |
-| FR-11 | M | Done | The **initiation form** shall capture: doctor (initiator, may be created inline), sponsor company name, sponsor PIC name, PIC contact. Existing sponsors are suggested while typing; a matching name (BR-07) shows which sponsor the deal is filed under and prefills an empty PIC. |
+| FR-11 | M | Done | The **initiation form** shall capture: one or more doctors (the first is the lead initiator; may be created inline), sponsor company name, sponsor PIC name, PIC contact. Existing sponsors are suggested while typing; a matching name (BR-07) shows which sponsor the deal is filed under and prefills an empty PIC. |
 | FR-12 | M | Done | The form shall let J4U select a base package, whose items are pre-checked with the tier quantities; changing the package rebuilds the item list and updates the calculated final price (BR-02). |
 | FR-13 | M | Done | J4U shall be able to **remove base package items** (uncheck) and **add add-on items**, each add-on with a quantity and an optional custom price. Item ids and quotas are validated against the database, never trusted from the client. |
 | FR-14 | M | Done | The final price (IDR) is filled with the **calculated total** — package default price + the price of every checked add-on — and follows package/add-on changes, with a price breakdown shown under it. J4U may type a **custom final price** instead (flat-priced or discounted deals); from then on it is kept as typed, and "Use calculated total" makes it follow the items again. |
@@ -278,7 +278,7 @@ settings (id, key UNIQUE, value?)   -- public_access_code, report_public_token
 | AC-1 | Tim J4U can build a package from multiple items. | **Done** (FR-09), `CatalogTest`, `CatalogGuidelineTest`. |
 | AC-2 | J4U can create a new deal, override default package price, add add-ons, and freely set payment terms. | **Done** (FR-10…FR-18), `DealWorkflowTest`, `DealWizardTest`. |
 | AC-3 | After a deal is finalized, the material checklist is generated automatically. | **Done** (FR-19), `DealMaterialGenerationTest`. |
-| AC-4 | A doctor can **only** view the deals they initiated, read-only, through their public link and the access code. | **Done** (FR-05, FR-31), `PublicDoctorPortalTest`, `AccessHardeningTest`. |
+| AC-4 | A doctor can **only** view the deals they are on (lead or co-doctor), read-only, through their public link and the access code. | **Done** (FR-05, FR-31), `PublicDoctorPortalTest`, `AccessHardeningTest`. |
 | AC-5 | Every save/change by J4U on deal details is reflected in the Activity Log history. | **Done** (FR-22), `ActivityLogTest`, `DealIntegrityTest`. |
 | AC-6 | Deals can be edited at any status; editing a finalized deal never loses payment status or proofs. | **Done** (BR-05, FR-15), `DealEditSafetyTest`. |
 | AC-8 | Notes can be added per deal section and per sponsor, cannot be edited or deleted, and justified changes are refused without a reason, which then appears in the Activity Log. | **Done** (FR-34, FR-35, BR-08, BR-09), `NotesAndActivityReasonTest`. |

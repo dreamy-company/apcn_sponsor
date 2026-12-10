@@ -24,7 +24,7 @@ class DealWizardTest extends TestCase
 
         Livewire::test(DealForm::class)
             ->call('nextStep')
-            ->assertHasErrors(['doctorId', 'companyName', 'picName', 'picContact'])
+            ->assertHasErrors(['doctorIds', 'companyName', 'picName', 'picContact'])
             ->assertSet('currentStep', 1);
     }
 
@@ -35,7 +35,7 @@ class DealWizardTest extends TestCase
         Item::factory()->create(); // exists but not part of any package → add-on, unchecked
 
         Livewire::test(DealForm::class)
-            ->set('doctorId', $doctor->id)
+            ->set('doctorIds', [$doctor->id])
             ->set('companyName', 'PT Contoh')
             ->set('picName', 'Budi')
             ->set('picContact', '081234567890')
@@ -65,7 +65,7 @@ class DealWizardTest extends TestCase
         $package->items()->attach($item->id);
 
         Livewire::test(DealForm::class)
-            ->set('doctorId', $doctor->id)
+            ->set('doctorIds', [$doctor->id])
             ->set('companyName', 'PT Contoh Sejahtera')
             ->set('picName', 'Budi Santoso')
             ->set('picContact', '+62 812 0000 0000')
@@ -98,7 +98,7 @@ class DealWizardTest extends TestCase
         $package->items()->attach($booth->id, ['quantity' => 8]);
 
         Livewire::test(DealForm::class)
-            ->set('doctorId', $doctor->id)
+            ->set('doctorIds', [$doctor->id])
             ->set('companyName', 'PT Booth Delapan')
             ->set('picName', 'Budi Santoso')
             ->set('picContact', '+62 812 0000 0000')
@@ -134,7 +134,7 @@ class DealWizardTest extends TestCase
         $this->assertSame(UserRole::Doctor, $doctor->role);
         $this->assertSame('+6281234567890', $doctor->phone, 'Stored normalized.');
         $this->assertNotNull($doctor->public_token);
-        $component->assertSet('doctorId', $doctor->id);
+        $component->assertSet('doctorIds', [$doctor->id]);
     }
 
     public function test_new_doctor_requires_a_name(): void
@@ -198,7 +198,7 @@ class DealWizardTest extends TestCase
         $package->items()->attach($item->id);
 
         Livewire::test(DealForm::class)
-            ->set('doctorId', $doctor->id)
+            ->set('doctorIds', [$doctor->id])
             ->set('companyName', 'PT Sponsor PIC')
             ->set('picId', $pic->id)
             ->call('nextStep')

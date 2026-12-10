@@ -23,6 +23,7 @@ class UpdateDealAction
     public function __construct(
         private readonly QuotaService $quota,
         private readonly SyncPaymentTermsAction $syncTerms,
+        private readonly SyncDealDoctorsAction $syncDoctors,
         private readonly GenerateMaterialDeadlines $materials,
     ) {}
 
@@ -73,6 +74,8 @@ class UpdateDealAction
 
             $sponsor->save();
 
+            $doctorsBefore = $deal->doctorNameList();
+
             $deal->update([
                 'doctor_id' => $data->doctorId,
                 'sponsor_id' => $sponsor->id,
@@ -80,6 +83,8 @@ class UpdateDealAction
                 'final_price' => $data->finalPrice,
                 'currency' => $data->currency,
             ]);
+
+            $this->syncDoctors->execute($deal, $data->coDoctorIds, $doctorsBefore);
 
             // Clean up the previous sponsor if it is now orphaned.
             if ($previousSponsorId !== $sponsor->id) {

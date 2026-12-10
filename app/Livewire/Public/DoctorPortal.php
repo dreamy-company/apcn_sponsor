@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Public;
 
+use App\Models\Deal;
 use App\Models\PaymentTerm;
 use App\Models\User;
 use App\Support\PublicAccess;
@@ -57,7 +58,7 @@ class DoctorPortal extends Component
 
         $term = PaymentTerm::query()
             ->whereKey($paymentTermId)
-            ->whereHas('deal', fn ($q) => $q->where('doctor_id', $this->doctor->id))
+            ->whereHas('deal', fn ($q) => $q->forDoctor($this->doctor->id))
             ->firstOrFail();
 
         return $term->downloadProof();
@@ -69,7 +70,7 @@ class DoctorPortal extends Component
         $this->unlocked = PublicAccess::isUnlocked(PublicAccess::PORTAL);
 
         $deals = $this->unlocked
-            ? $this->doctor->deals()
+            ? Deal::query()->forDoctor($this->doctor->id)
                 ->with(['sponsor', 'package', 'items', 'paymentTerms', 'materialDeadlines'])
                 ->latest()
                 ->get()

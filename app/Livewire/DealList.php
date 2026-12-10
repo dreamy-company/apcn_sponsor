@@ -48,7 +48,7 @@ class DealList extends Component
     public function render(): View
     {
         $query = Deal::query()
-            ->with(['sponsor', 'doctor', 'package', 'latestNote'])
+            ->with(['sponsor', 'doctor', 'coDoctors', 'package', 'latestNote'])
             ->withCount('notes')
             ->when($this->search !== '', fn ($q) => $q->whereHas('sponsor', fn ($s) => $s->where('company_name', 'like', '%'.$this->search.'%')))
             ->when($this->status !== '', fn ($q) => $q->where('status', $this->status))

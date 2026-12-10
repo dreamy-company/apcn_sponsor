@@ -37,7 +37,7 @@
                             <div class="min-w-0">
                                 <a href="{{ route('deals.show', $deal) }}" wire:navigate class="link link-primary font-bold">{{ $deal->deal_number }}</a>
                                 <div class="truncate font-semibold">{{ $deal->sponsor->company_name }}</div>
-                                <div class="text-xs text-base-content/60">{{ $deal->doctor->name }}</div>
+                                <div class="text-xs text-base-content/60">{{ $deal->doctorNames() }}</div>
                             </div>
                             <span class="badge badge-soft shrink-0 {{ $deal->status === \App\Enums\DealStatus::Finalized ? 'badge-success' : 'badge-ghost' }}">
                                 {{ $deal->status->label() }}
@@ -75,7 +75,7 @@
                                     <a href="{{ route('deals.show', $deal) }}" wire:navigate class="link link-primary">{{ $deal->deal_number }}</a>
                                 </td>
                                 <td>{{ $deal->sponsor->company_name }}</td>
-                                <td class="lg:hidden xl:table-cell">{{ $deal->doctor->name }}</td>
+                                <td class="lg:hidden xl:table-cell">{{ $deal->doctorNames() }}</td>
                                 <td><x-tier-badge :package="$deal->package" :name="$deal->packageLabel()" /></td>
                                 <td>{{ $deal->money($deal->final_price) }}</td>
                                 <td>

@@ -8,6 +8,7 @@ use App\Observers\DealObserver;
 use Database\Factories\DealFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $deal_number
- * @property int $doctor_id
+ * @property int $doctor_id Lead initiator; further doctors are in coDoctors().
  * @property int $sponsor_id
  * @property int|null $package_id
  * @property string|null $package_name Package name as agreed (snapshot).
@@ -44,6 +45,46 @@ class Deal extends Model
     public function doctor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'doctor_id');
+    }
+
+    /**
+     * Doctors on the deal besides the lead initiator (`doctor`).
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function coDoctors(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'deal_co_doctors', 'deal_id', 'doctor_id')
+            ->withTimestamps()
+            ->orderBy('deal_co_doctors.id');
+    }
+
+    /**
+     * Every doctor's name, lead first.
+     *
+     * @return list<string>
+     */
+    public function doctorNameList(): array
+    {
+        return array_values(array_filter([$this->doctor?->name, ...$this->coDoctors->pluck('name')->all()]));
+    }
+
+    /** "Dr. A, Sp.PD · Dr. B" — lead first (titles contain commas). Eager load `doctor` and `coDoctors` in lists. */
+    public function doctorNames(): string
+    {
+        return implode(' · ', $this->doctorNameList());
+    }
+
+    /**
+     * Deals a doctor is on, as lead or co-doctor.
+     *
+     * @param  Builder<Deal>  $query
+     */
+    public function scopeForDoctor(Builder $query, int $doctorId): void
+    {
+        $query->where(fn (Builder $q) => $q
+            ->where('doctor_id', $doctorId)
+            ->orWhereHas('coDoctors', fn (Builder $doctors) => $doctors->whereKey($doctorId)));
     }
 
     /** @return BelongsTo<Sponsor, $this> */

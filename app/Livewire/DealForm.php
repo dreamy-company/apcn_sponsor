@@ -61,7 +61,7 @@ class DealForm extends Component
      * @var array<int, list<string>>
      */
     private const STEP_FIELDS = [
-        1 => ['doctorId', 'companyName', 'picId', 'picName', 'picContact', 'draftNotes', 'draftNotes.*.body', 'draftNotes.*.source', 'draftNotes.*.channel', 'noteBody', 'noteSource', 'noteChannel'],
+        1 => ['doctorIds', 'doctorIds.*', 'companyName', 'picId', 'picName', 'picContact', 'draftNotes', 'draftNotes.*.body', 'draftNotes.*.source', 'draftNotes.*.channel', 'noteBody', 'noteSource', 'noteChannel'],
         2 => ['currency', 'packageId', 'finalPrice', 'items', 'items.*.item_id', 'items.*.checked', 'items.*.quantity', 'items.*.custom_price', 'assets', 'assets.*'],
         3 => ['paymentTerms.*.id', 'paymentTerms.*.description', 'paymentTerms.*.due_date', 'paymentTerms.*.mode', 'paymentTerms.*.percent', 'paymentTerms.*.amount'],
         4 => ['reason', 'reasonSource', 'reasonChannel'],
@@ -76,7 +76,12 @@ class DealForm extends Component
     /** Furthest step reached — visited steps are clickable in the stepper. */
     public int $maxVisited = 1;
 
-    public int $doctorId = 0;
+    /**
+     * Doctors on the deal; the first one picked is the lead initiator.
+     *
+     * @var list<int>
+     */
+    public array $doctorIds = [];
 
     public string $companyName = '';
 
@@ -187,9 +192,10 @@ class DealForm extends Component
 
         // Relations loaded on the public $deal are re-queried on every Livewire
         // request, so only load what later requests need; terms are read once.
-        $deal->load(['sponsor', 'items']);
+        $deal->load(['sponsor', 'items', 'coDoctors']);
 
-        $this->doctorId = $deal->doctor_id;
+        $this->doctorIds = [$deal->doctor_id, ...array_values($deal->coDoctors->pluck('id')->all())];
+        $deal->unsetRelation('coDoctors');
         $this->companyName = $deal->sponsor->company_name;
         $this->matchedSponsor = $deal->sponsor->company_name;
         $this->picName = $deal->sponsor->pic_name;
@@ -257,7 +263,7 @@ class DealForm extends Component
     }
 
     /**
-     * Create a non-login doctor and select it as the deal initiator.
+     * Create a non-login doctor and add it to the deal's doctors.
      */
     public function createDoctor(): void
     {
@@ -271,7 +277,8 @@ class DealForm extends Component
             phone: filled($validated['newDoctorPhone']) ? ContactInfo::normalizePhone($validated['newDoctorPhone']) : null,
         ));
 
-        $this->doctorId = $doctor->id;
+        $this->doctorIds[] = $doctor->id;
+        $this->resetValidation('doctorIds');
         $this->showDoctorModal = false;
         $this->reset('newDoctorName', 'newDoctorPhone');
     }
@@ -916,8 +923,10 @@ class DealForm extends Component
             ])
             ->all();
 
+        $doctorIds = array_map(intval(...), array_values($validated['doctorIds']));
+
         $data = new DealData(
-            doctorId: (int) $validated['doctorId'],
+            doctorId: $doctorIds[0],
             companyName: $validated['companyName'],
             picName: $validated['picName'],
             // Validated as a phone or an email, so it always normalizes.
@@ -933,6 +942,7 @@ class DealForm extends Component
                 'amount' => $term['amount'],
             ], array_values($this->paymentTerms)),
             currency: $this->currencyEnum(),
+            coDoctorIds: array_slice($doctorIds, 1),
         );
 
         try {
@@ -1163,7 +1173,8 @@ class DealForm extends Component
     protected function rules(): array
     {
         return [
-            'doctorId' => ['required', 'integer', Rule::exists('users', 'id')->where('role', UserRole::Doctor->value)],
+            'doctorIds' => ['required', 'array', 'min:1'],
+            'doctorIds.*' => ['integer', 'distinct', Rule::exists('users', 'id')->where('role', UserRole::Doctor->value)],
             'companyName' => ['required', 'string', 'max:255'],
             'picId' => $this->picId === 0 && $this->picName !== ''
                 ? ['nullable', 'integer']

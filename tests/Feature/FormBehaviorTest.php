@@ -179,7 +179,7 @@ class FormBehaviorTest extends TestCase
         Item::factory()->create();
 
         return Livewire::test(DealForm::class)
-            ->set('doctorId', User::factory()->doctor()->create()->id)
+            ->set('doctorIds', [User::factory()->doctor()->create()->id])
             ->set('companyName', 'PT Form')
             ->set('picName', 'A')
             ->set('picContact', '081234567890')
