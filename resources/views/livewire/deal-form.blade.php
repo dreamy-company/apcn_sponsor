@@ -1,5 +1,6 @@
 <section class="w-full" x-data="{ showSaveConfirm: false }">
     @php
+        $isFinalized = $deal?->status === \App\Enums\DealStatus::Finalized;
         $steps = [
             1 => ['label' => __('Initiation'), 'desc' => __('Doctor & sponsor')],
             2 => ['label' => __('Package & Items'), 'desc' => __('Scope & price')],
@@ -32,6 +33,13 @@
             </div>
             <x-button :label="__('Back to deals')" icon="o-arrow-left" :link="route('deals.index')" class="btn-ghost" />
         </div>
+
+        @if ($isFinalized)
+            <div role="alert" class="alert alert-warning alert-soft" data-test="finalized-edit-notice">
+                <x-icon name="o-exclamation-triangle" class="size-5 shrink-0" />
+                <span>{{ __('This deal is already final. It stays final after saving, and every change is logged with its reason.') }}</span>
+            </div>
+        @endif
 
         <div class="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
             {{-- Left: vertical stepper on desktop, 2-col compact grid on mobile/tablet --}}
@@ -491,9 +499,10 @@
 
                         <div class="mt-4 space-y-4">
                             @foreach ($paymentTerms as $index => $term)
-                                @php($isPercent = ($term['mode'] ?? 'amount') === 'percent')
+                                @php($isSettled = in_array($term['id'] ?? null, $settledTermIds, true))
+                                @php($isPercent = ! $isSettled && ($term['mode'] ?? 'amount') === 'percent')
                                 <fieldset wire:key="term-{{ $term['id'] ?? 'new-'.$index }}" class="rounded-box border border-base-300 p-3" data-test="term-row">
-                                    <legend class="px-1 text-xs font-bold text-base-content/60">{{ __('Term :number', ['number' => $index + 1]) }}</legend>
+                                    <legend class="px-1 text-xs font-bold text-base-content/60">{{ __('Term :number', ['number' => $index + 1]) }}@if ($isSettled) <span class="badge badge-soft badge-success badge-sm">{{ __('Paid — amount locked') }}</span>@endif</legend>
 
                                     <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
                                         <div class="grid gap-3 sm:grid-cols-2">
@@ -505,7 +514,7 @@
                                             <div class="w-full md:w-64">
                                                 <div class="mb-1 flex items-center justify-between gap-2">
                                                     <span class="text-sm font-semibold" id="term-{{ $index }}-amount-label">{{ $isPercent ? __('Percentage') : __('Amount (IDR)') }}</span>
-                                                    <div class="join" role="radiogroup" aria-label="{{ __('Enter term :number as', ['number' => $index + 1]) }}">
+                                                    <div @class(['join', 'hidden' => $isSettled]) role="radiogroup" aria-label="{{ __('Enter term :number as', ['number' => $index + 1]) }}">
                                                         <input
                                                             type="radio"
                                                             class="join-item btn btn-xs"
@@ -528,7 +537,9 @@
                                                     </div>
                                                 </div>
 
-                                                @if ($isPercent)
+                                                @if ($isSettled)
+                                                    <x-input :value="$rupiah($term['amount'] ?? 0)" readonly aria-labelledby="term-{{ $index }}-amount-label" />
+                                                @elseif ($isPercent)
                                                     <div wire:key="term-{{ $index }}-percent">
                                                         <x-input
                                                             wire:model.live.debounce.400ms="paymentTerms.{{ $index }}.percent"
@@ -555,7 +566,7 @@
                                                 @endif
                                             </div>
 
-                                            <div class="flex flex-col gap-1 pt-7">
+                                            <div @class(['flex flex-col gap-1 pt-7', 'invisible' => $isSettled])>
                                                 @if ($termSummary['remaining'] !== 0 && $termSummary['final'] > 0)
                                                     <x-button
                                                         icon="o-calculator"
@@ -772,7 +783,7 @@
                 {{ $deal ? __('Confirm Save Changes') : __('Confirm Create Deal') }}
             </h3>
             <p class="mt-1 text-sm text-base-content/60">
-                {{ __('Please review these key details before saving the deal as a draft.') }}
+                {{ $isFinalized ? __('Please review these key details before saving. The deal stays final.') : __('Please review these key details before saving the deal as a draft.') }}
             </p>
 
             <div class="mt-4 space-y-2 rounded-box bg-base-200 p-4 text-sm">

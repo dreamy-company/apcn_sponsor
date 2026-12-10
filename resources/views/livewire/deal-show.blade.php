@@ -23,8 +23,10 @@
             <div class="flex flex-wrap gap-2 sm:gap-3">
                 <x-button :label="__('Back')" icon="o-arrow-left" :link="route('deals.index')" class="btn-ghost" />
 
-                @if (auth()->user()->isJ4u() && $deal->status === \App\Enums\DealStatus::Draft)
+                @if (auth()->user()->isJ4u())
                     <x-button :label="__('Edit')" icon="o-pencil" :link="route('deals.edit', $deal)" class="btn-ghost" />
+                @endif
+                @if (auth()->user()->isJ4u() && $deal->status === \App\Enums\DealStatus::Draft)
                     <x-button
                         :label="__('Finalize')"
                         class="btn-primary"

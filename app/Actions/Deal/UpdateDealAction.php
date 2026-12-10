@@ -5,10 +5,13 @@ namespace App\Actions\Deal;
 use App\DTOs\Activity\ActivityContext;
 use App\DTOs\Deal\DealData;
 use App\Enums\DealStatus;
-use App\Exceptions\DealNotEditableException;
+use App\Exceptions\PaymentTermLockedException;
+use App\Exceptions\QuotaExceededException;
+use App\Listeners\GenerateMaterialDeadlines;
 use App\Models\Deal;
 use App\Models\PaymentTerm;
 use App\Models\Sponsor;
+use App\Services\QuotaService;
 use App\Support\ActivityLogger;
 use App\Support\DealSnapshot;
 use Illuminate\Support\Arr;
@@ -17,22 +20,42 @@ use Illuminate\Support\Facades\Storage;
 
 class UpdateDealAction
 {
+    public function __construct(
+        private readonly QuotaService $quota,
+        private readonly SyncPaymentTermsAction $syncTerms,
+        private readonly GenerateMaterialDeadlines $materials,
+    ) {}
+
     /**
-     * Update a draft deal: sponsor info, base package, items, and payment terms.
+     * Update a deal: sponsor info, base package, items, and payment terms.
      *
-     * @throws DealNotEditableException when the deal is no longer a draft (BR-05).
+     * A finalized deal stays finalized (BR-05), and what it already committed
+     * to is protected: the quota is re-checked for anything it takes extra,
+     * paid terms and transfer proofs are locked, agreed catalog names/prices
+     * of existing lines are kept, and new items join the material checklist.
+     *
+     * @throws QuotaExceededException when a finalized deal would exceed a quota.
+     * @throws PaymentTermLockedException when a finalized deal's paid term would change.
      */
     public function execute(Deal $deal, DealData $data, ActivityContext $context): Deal
     {
-        return ActivityLogger::withContext($context, fn (): Deal => DB::transaction(function () use ($deal, $data): Deal {
-            // Re-read the status under a row lock so a deal finalized in
-            // another tab cannot be edited afterwards.
-            $current = Deal::whereKey($deal->id)->lockForUpdate()->first(['id', 'status']);
+        return ActivityLogger::withContext($context, fn (): Deal => DB::transaction(function () use ($deal, $data, $context): Deal {
+            // The status is read under a row lock: the deal may have been
+            // finalized in another tab since the form was opened.
+            $current = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
+            $finalized = $current->status === DealStatus::Finalized;
+            $currencyChanged = $current->currency !== $data->currency;
+            $packageChanged = $current->package_id !== $data->packageId;
 
-            if ($current?->status !== DealStatus::Draft) {
-                throw new DealNotEditableException(__('Only draft deals can be edited.'));
+            if ($finalized) {
+                $this->quota->assertAvailable($current, $data->packageId, $this->units($data->items));
+
+                if ($currencyChanged) {
+                    $this->assertNothingPaid($current);
+                }
             }
 
+            $deal->refresh();
             $previousSponsorId = $deal->sponsor_id;
 
             // Resolve the sponsor by company name (it may have changed). A company
@@ -70,14 +93,52 @@ class UpdateDealAction
             }
 
             $itemsBefore = ActivityLogger::dealItemLabels($deal);
+            $itemIdsBefore = array_keys($this->quota->unitsOf($deal));
             $this->syncItems($deal, $data->items);
-            DealSnapshot::capture($deal);
+
+            if ($finalized) {
+                DealSnapshot::captureEdit($deal, $packageChanged, $currencyChanged, $itemIdsBefore);
+            } else {
+                DealSnapshot::capture($deal);
+            }
+
             ActivityLogger::logItemChanges($deal, $itemsBefore);
 
-            $this->syncPaymentTerms($deal, $data->paymentTerms);
+            if ($finalized) {
+                $this->syncTerms->execute($deal, array_values($data->paymentTerms), $context);
+                $this->materials->generate($deal);
+            } else {
+                $this->syncPaymentTerms($deal, $data->paymentTerms);
+            }
 
             return $deal;
         }));
+    }
+
+    /**
+     * Units wanted per item (0 = shared inclusion), as syncItems() stores them.
+     *
+     * @param  array<int, array{item_id: int, is_addon: bool, custom_price: string|null, quantity?: int|null}>  $items
+     * @return array<int, int>
+     */
+    protected function units(array $items): array
+    {
+        return collect($items)->mapWithKeys(fn (array $item): array => [
+            $item['item_id'] => (int) (array_key_exists('quantity', $item) ? $item['quantity'] : 1),
+        ])->all();
+    }
+
+    /**
+     * Amounts are never converted, so switching currency would turn money
+     * already received into a different sum.
+     */
+    protected function assertNothingPaid(Deal $deal): void
+    {
+        $paid = $deal->paymentTerms()->lockForUpdate()->get()->filter($this->syncTerms->isSettled(...));
+
+        if ($paid->isNotEmpty()) {
+            throw new PaymentTermLockedException(__('The currency cannot be changed: a payment term is already paid.'));
+        }
     }
 
     /**

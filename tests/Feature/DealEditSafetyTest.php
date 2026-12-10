@@ -6,7 +6,7 @@ use App\Actions\Deal\UpdateDealAction;
 use App\DTOs\Deal\DealData;
 use App\Enums\DealStatus;
 use App\Enums\PaymentStatus;
-use App\Exceptions\DealNotEditableException;
+use App\Exceptions\PaymentTermLockedException;
 use App\Livewire\DealForm;
 use App\Models\Deal;
 use App\Models\Item;
@@ -18,8 +18,8 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * BR-05 (finalized deals are immutable) and payment-term sync on edit
- * (editing a draft must not wipe paid status or transfer proofs).
+ * BR-05 (finalized deals stay editable) and payment-term sync on edit
+ * (editing must not wipe paid status or transfer proofs).
  */
 class DealEditSafetyTest extends TestCase
 {
@@ -32,43 +32,37 @@ class DealEditSafetyTest extends TestCase
         $this->actingAs(User::factory()->j4u()->create());
     }
 
-    // ---- BR-05: finalized deals are read-only --------------------------------
+    // ---- BR-05: finalized deals stay editable --------------------------------
 
-    public function test_edit_page_of_a_finalized_deal_is_forbidden(): void
+    public function test_a_finalized_deal_can_be_edited_and_stays_finalized(): void
     {
-        $deal = Deal::factory()->create(['status' => DealStatus::Finalized]);
+        $deal = $this->draftWithItem(['final_price' => 500, 'status' => DealStatus::Finalized]);
 
-        $this->get(route('deals.edit', $deal))->assertForbidden();
+        $this->get(route('deals.edit', $deal))->assertOk();
+
+        Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason')
+            ->set('finalPrice', '750')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('deals.show', $deal));
+
+        $this->assertEquals('750.00', $deal->fresh()->final_price);
+        $this->assertSame(DealStatus::Finalized, $deal->fresh()->status);
     }
 
-    public function test_update_action_refuses_a_finalized_deal(): void
+    public function test_editing_a_finalized_deal_cannot_drop_a_paid_term(): void
     {
-        $deal = Deal::factory()->create(['status' => DealStatus::Finalized, 'final_price' => 500]);
+        $deal = $this->draftWithItem(['final_price' => 500, 'status' => DealStatus::Finalized]);
+        $paid = PaymentTerm::factory()->create(['deal_id' => $deal->id, 'status' => PaymentStatus::Paid]);
 
-        $this->expectException(DealNotEditableException::class);
+        $this->expectException(PaymentTermLockedException::class);
 
         try {
             app(UpdateDealAction::class)->execute($deal, $this->data($deal, finalPrice: '1'), $this->reason());
         } finally {
+            $this->assertModelExists($paid);
             $this->assertEquals('500.00', $deal->fresh()->final_price);
         }
-    }
-
-    public function test_saving_a_form_whose_deal_was_finalized_meanwhile_changes_nothing(): void
-    {
-        $deal = $this->draftWithItem(['final_price' => 500]);
-
-        $form = Livewire::test(DealForm::class, ['deal' => $deal])->set('reason', 'Test reason');
-
-        // Finalized in another tab after the form was opened.
-        Deal::whereKey($deal->id)->update(['status' => DealStatus::Finalized->value]);
-
-        $form->set('finalPrice', '1')
-            ->call('save')
-            ->assertHasErrors('items')
-            ->assertNoRedirect();
-
-        $this->assertEquals('500.00', $deal->fresh()->final_price);
     }
 
     public function test_a_draft_deal_is_still_editable(): void

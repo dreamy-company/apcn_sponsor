@@ -145,7 +145,7 @@ Requirements are tagged **FR-<n>**. Priority: **M** (must), **S** (should), **C*
 |---|---|---|---|
 | FR-23 | M | Done | A deal list page (`DealList`) shall list all deals with search (sponsor name) and status filter. |
 | FR-24 | M | Done | A deal summary page (`DealShow`) shall show: status, final price, payment progress, material progress, deal details (company, PIC, doctor), item composition, payment terms with proofs, material checklist with due dates, assets, and the activity log. |
-| FR-25 | M | Done | J4U shall be able to finalize a draft deal from the summary page and to mark payments/materials there. A finalized deal cannot be edited (BR-05). |
+| FR-25 | M | Done | J4U shall be able to finalize a draft deal from the summary page and to mark payments/materials there. A finalized deal can still be edited (BR-05). |
 | FR-26 | S | Done | Admin dashboard with aggregate statistics (total committed value, deals by status, payments, materials), recent deals, the public report link (regenerable) and the access code setting. |
 | FR-31 | M | Done | **Public access gate** (`App\Support\PublicAccess`): the doctor portal, sponsorship report and per-sponsor report unlock only after the access code is entered. The unlock lives in the server session (hash of the code), never in a client-writable property; attempts are rate limited (5/min per IP); changing the code locks all existing sessions. Transfer proofs are downloadable from the portal/report only in an unlocked session and only for that doctor's/sponsor's deals. |
 
@@ -213,7 +213,7 @@ settings (id, key UNIQUE, value?)   -- public_access_code, report_public_token
 2. **BR-02 — Customization:** A deal's item set may diverge from its base package (removals + add-ons). The agreed `final_price` is authoritative and is the stored value. In the deal form it defaults to the calculated total (package default price + checked add-on prices) until J4U types a different price; a typed price is never overwritten by item changes. Opening a saved deal never recalculates its price — it only follows the items again while it still equals their total. *(v2.2: previously the final price was always entered manually.)*
 3. **BR-03 — Payment terms:** The sum of all term amounts need not equal the final price.
 4. **BR-04 — Material checklist:** Generated once per item at finalization; never auto-removed; re-finalizing creates no duplicates.
-5. **BR-05 — Finalization:** Only a finalized deal triggers material generation and consumes quota. Editing is allowed while `draft`; a finalized deal is immutable — enforced in the UI, in `DealForm::mount` (403) and in `UpdateDealAction` (row-locked status check). Payment, proof, material and asset actions remain available.
+5. **BR-05 — Finalization:** Only a finalized deal triggers material generation and consumes quota. Editing is allowed at any status, with a reason; editing a finalized deal keeps it finalized. `UpdateDealAction` then re-checks the quota for anything taken extra, keeps paid/proven terms and agreed catalog values locked, refuses a currency change once a term is paid, and adds new items to the material checklist (removed items keep their row, BR-04). *(Changed Dec 2026; finalized deals were previously immutable.)*
 6. **BR-06 — Audit:** Every create/update (and the deletions listed in FR-22) is logged with actor and timestamp. Activity logs are never deleted; the database refuses deletes that would cascade into them.
 7. **BR-07 — Sponsor identity:** A sponsor is identified by its normalized company name (lower case, punctuation and extra spaces ignored: "PT. Kalbe  Farma" = "pt kalbe farma"). A new deal for a matching name is filed under the existing sponsor, which keeps its original display name; its PIC is refreshed to the latest values entered (logged).
 8. **BR-08 — Notes are append-only:** a note is never edited or deleted; a correction is a new note. Notes are internal and never shown on the public pages.
@@ -280,7 +280,7 @@ settings (id, key UNIQUE, value?)   -- public_access_code, report_public_token
 | AC-3 | After a deal is finalized, the material checklist is generated automatically. | **Done** (FR-19), `DealMaterialGenerationTest`. |
 | AC-4 | A doctor can **only** view the deals they initiated, read-only, through their public link and the access code. | **Done** (FR-05, FR-31), `PublicDoctorPortalTest`, `AccessHardeningTest`. |
 | AC-5 | Every save/change by J4U on deal details is reflected in the Activity Log history. | **Done** (FR-22), `ActivityLogTest`, `DealIntegrityTest`. |
-| AC-6 | Finalized deals cannot be edited, and editing a draft never loses payment status or proofs. | **Done** (BR-05, FR-15), `DealEditSafetyTest`. |
+| AC-6 | Deals can be edited at any status; editing a finalized deal never loses payment status or proofs. | **Done** (BR-05, FR-15), `DealEditSafetyTest`. |
 | AC-8 | Notes can be added per deal section and per sponsor, cannot be edited or deleted, and justified changes are refused without a reason, which then appears in the Activity Log. | **Done** (FR-34, FR-35, BR-08, BR-09), `NotesAndActivityReasonTest`. |
 | AC-7 | Uploaded files are not reachable from the web and only whitelisted types are accepted. | **Done** (FR-33, FR-31), `UploadSecurityTest`. |
 
@@ -310,7 +310,7 @@ settings (id, key UNIQUE, value?)   -- public_access_code, report_public_token
 
 ## 11. Open Items / Known Gaps
 
-1. **Edit-after-finalize** is intentionally not possible (BR-05); reopening finalized deals is a future decision.
+1. ~~**Edit-after-finalize**~~ is now possible (BR-05).
 2. **Single global access code** for all doctors and the report; per-doctor codes are a possible future enhancement.
 3. **Sponsor merges** are automatic only for names that normalize identically; different legal names of the same group (e.g. "PT Kalbe Farma" vs "Kalbe Group") remain separate sponsors.
 4. **Production checks after deploying the hardening work:** confirm legacy uploads were moved by `uploads:make-private`, replace the default access code, and review any doctor-role accounts that have an email but no `public_token` (left over from the former self-registration).

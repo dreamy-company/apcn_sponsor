@@ -97,7 +97,7 @@ Make the app usable for a demo / first sign-in.
 
 | # | Idea | Notes |
 |---|---|---|
-| E1 | Reopen finalized deals (edit) | Requires policy decision (BR-05) + re-versioned audit entries |
+| E1 | Edit finalized deals | Done — deal stays finalized (BR-05) |
 | E2 | Material file uploads / due-date reminders | New tables + storage driver |
 | E3 | Email notifications on payment/material deadlines | Queue + mail driver |
 | E4 | Export deals to PDF/Excel (final summary for sponsors) | `barryvdh/laravel-dompdf` or CSV |

@@ -4,17 +4,24 @@ namespace App\Listeners;
 
 use App\Enums\MaterialStatus;
 use App\Events\DealFinalized;
+use App\Models\Deal;
 use App\Models\MaterialDeadline;
 
 class GenerateMaterialDeadlines
 {
-    /**
-     * Generate the material checklist for a finalized deal:
-     * one MaterialDeadline per deal item that requires material.
-     */
     public function handle(DealFinalized $event): void
     {
-        $deal = $event->deal->load('items');
+        $this->generate($event->deal);
+    }
+
+    /**
+     * Generate the material checklist for a finalized deal: one
+     * MaterialDeadline per deal item that requires material. Idempotent, so it
+     * also adds the items gained by editing a finalized deal.
+     */
+    public function generate(Deal $deal): void
+    {
+        $deal->load('items');
 
         foreach ($deal->items as $item) {
             if (! ($item->pivot->requires_material ?? $item->requires_material)) {

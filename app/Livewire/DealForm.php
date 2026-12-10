@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Actions\Deal\CreateDealAction;
 use App\Actions\Deal\StoreDealAssetAction;
+use App\Actions\Deal\SyncPaymentTermsAction;
 use App\Actions\Deal\UpdateDealAction;
 use App\Actions\Doctor\CreateDoctorAction;
 use App\Actions\Note\AddNoteAction;
@@ -18,7 +19,8 @@ use App\Enums\DealStatus;
 use App\Enums\NoteChannel;
 use App\Enums\NoteSection;
 use App\Enums\UserRole;
-use App\Exceptions\DealNotEditableException;
+use App\Exceptions\PaymentTermLockedException;
+use App\Exceptions\QuotaExceededException;
 use App\Models\Deal;
 use App\Models\DealAsset;
 use App\Models\Item;
@@ -38,6 +40,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -158,12 +161,18 @@ class DealForm extends Component
     /** NoteChannel value, or '' when not given. */
     public string $reasonChannel = '';
 
+    /**
+     * Paid / proven terms of a finalized deal: their amount is fixed and they
+     * cannot be removed (enforced again by SyncPaymentTermsAction).
+     *
+     * @var list<int>
+     */
+    #[Locked]
+    public array $settledTermIds = [];
+
     public function mount(?Deal $deal = null): void
     {
         abort_unless(auth()->user()->isJ4u(), 403);
-
-        // BR-05: only drafts are editable; finalized deals are read-only.
-        abort_if($deal !== null && $deal->status !== DealStatus::Draft, 403);
 
         $this->deal = $deal;
         $this->currentStep = max(1, min($this->currentStep, self::TOTAL_STEPS));
@@ -193,7 +202,13 @@ class DealForm extends Component
         $this->currency = $deal->currency->value;
         $this->finalPrice = $deal->final_price;
 
-        $this->paymentTerms = $deal->paymentTerms()->get()
+        $terms = $deal->paymentTerms()->get();
+
+        if ($deal->status === DealStatus::Finalized) {
+            $this->settledTermIds = array_values($terms->filter(app(SyncPaymentTermsAction::class)->isSettled(...))->pluck('id')->all());
+        }
+
+        $this->paymentTerms = $terms
             ->map(fn (PaymentTerm $term): array => [
                 'id' => $term->id,
                 'description' => $term->description,
@@ -419,9 +434,13 @@ class DealForm extends Component
         $quotaService = app(QuotaService::class);
         $excludeDealId = $this->deal?->id;
 
+        // What a finalized deal already holds stays available to it.
+        $held = $quotaService->held($this->deal);
+
         $package = $this->packageId ? Package::find($this->packageId) : null;
 
         if ($package?->quota !== null
+            && $package->id !== $held['package']
             && $quotaService->isFull($package->quota, $quotaService->packageTakenCount($package->id, $excludeDealId))) {
             return __('Package ":name" is at full quota.', ['name' => $package->name]);
         }
@@ -440,7 +459,7 @@ class DealForm extends Component
             $limit = $limits[$itemId] ?? null;
             $units = $this->rowUnits($row);
 
-            if ($limit === null || $units === 0) {
+            if ($limit === null || $units <= ($held['items'][$itemId] ?? 0)) {
                 continue;
             }
 
@@ -666,7 +685,7 @@ class DealForm extends Component
      */
     public function fillRemaining(int $index): void
     {
-        if (! isset($this->paymentTerms[$index])) {
+        if (! isset($this->paymentTerms[$index]) || $this->isSettledTerm($this->paymentTerms[$index])) {
             return;
         }
 
@@ -677,7 +696,8 @@ class DealForm extends Component
     }
 
     /**
-     * Divide the final price evenly over the current terms (exact to the rupiah).
+     * Divide the final price evenly over the current terms (exact to the
+     * rupiah). Paid terms keep their amount; the rest is split over the others.
      */
     public function splitEvenly(): void
     {
@@ -685,9 +705,21 @@ class DealForm extends Component
             $this->paymentTerms = [$this->emptyTerm()];
         }
 
-        foreach (PaymentTermMath::splitEvenly($this->finalPrice, count($this->paymentTerms)) as $index => $amount) {
-            $this->setTermAmount($index, $amount);
+        $settled = array_filter($this->paymentTerms, $this->isSettledTerm(...));
+        $open = array_keys(array_diff_key($this->paymentTerms, $settled));
+        $remaining = max(0, PaymentTermMath::summary($this->finalPrice, $settled)['remaining']);
+
+        foreach (PaymentTermMath::splitEvenly($remaining, count($open)) as $position => $amount) {
+            $this->setTermAmount($open[$position], $amount);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $term
+     */
+    protected function isSettledTerm(array $term): bool
+    {
+        return in_array($term['id'] ?? null, $this->settledTermIds, true);
     }
 
     protected function setTermAmount(int $index, int $amount): void
@@ -783,6 +815,10 @@ class DealForm extends Component
 
     public function removePaymentTerm(int $index): void
     {
+        if ($this->isSettledTerm($this->paymentTerms[$index] ?? [])) {
+            return;
+        }
+
         unset($this->paymentTerms[$index]);
         $this->paymentTerms = array_values($this->paymentTerms);
     }
@@ -903,10 +939,15 @@ class DealForm extends Component
             $deal = $this->deal
                 ? app(UpdateDealAction::class)->execute($this->deal, $data, ActivityContext::fromInput($this->reason, $this->reasonSource, $this->reasonChannel))
                 : app(CreateDealAction::class)->execute($data, ActivityContext::optional($this->reason, $this->reasonSource, $this->reasonChannel));
-        } catch (DealNotEditableException $e) {
-            // Finalized in another tab while this form was open: it concerns
-            // the whole deal, so say it on screen whatever step is open.
+        } catch (QuotaExceededException $e) {
+            $this->currentStep = 2;
             $this->addError('items', $e->getMessage());
+            $this->error($e->getMessage());
+
+            return;
+        } catch (PaymentTermLockedException $e) {
+            $this->currentStep = 3;
+            $this->addError('paymentTerms', $e->getMessage());
             $this->error($e->getMessage());
 
             return;
@@ -1063,7 +1104,9 @@ class DealForm extends Component
                     'quota' => $item->quota,
                     'default_price' => $unitPrice,
                     'is_addon' => $isAddon,
-                    'checked' => $inDeal || ! $isAddon,
+                    // A saved deal opens with exactly its own items: one added to the
+                    // master package since must not slip in.
+                    'checked' => $dealItemMap !== null ? $inDeal : ! $isAddon,
                     'quantity' => $quantity,
                     'custom_price' => match (true) {
                         $inDeal => $dealItemMap[$item->id]['custom_price'],

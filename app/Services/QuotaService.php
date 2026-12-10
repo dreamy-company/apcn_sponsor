@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Enums\DealStatus;
+use App\Exceptions\QuotaExceededException;
 use App\Models\Deal;
+use App\Models\Item;
+use App\Models\Package;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,6 +20,73 @@ use Illuminate\Support\Facades\DB;
  */
 class QuotaService
 {
+    /**
+     * Authoritative guard for a deal that takes (finalize) or changes (edit
+     * after finalize) its slots. Must run inside a transaction that already
+     * holds the deal's row lock: the package and items are locked in a fixed
+     * order (package → items by id) so deals racing for the last slot are
+     * serialized. Slots a finalized deal already holds are never refused, even
+     * if the quota was lowered since.
+     *
+     * @param  array<int, int>  $units  item id => units wanted (0 = shared inclusion)
+     *
+     * @throws QuotaExceededException
+     */
+    public function assertAvailable(Deal $deal, ?int $packageId, array $units): void
+    {
+        // Lock everything before the first plain read, so the counts below
+        // are taken after any competing deal has committed.
+        $held = $this->held($deal);
+        $package = $packageId !== null && $packageId !== $held['package']
+            ? Package::whereKey($packageId)->lockForUpdate()->first()
+            : null;
+        $wanted = array_filter($units, fn (int $count, int $itemId): bool => $count > ($held['items'][$itemId] ?? 0), ARRAY_FILTER_USE_BOTH);
+        $items = Item::whereIn('id', array_keys($wanted))->orderBy('id')->lockForUpdate()->get();
+
+        if ($package?->quota !== null && $this->packageTakenCount($package->id, $deal->id) + 1 > $package->quota) {
+            throw new QuotaExceededException(__('Package ":name" is at full quota (:quota).', [
+                'name' => $package->name,
+                'quota' => $package->quota,
+            ]));
+        }
+
+        foreach ($items as $item) {
+            if ($item->quota !== null && $this->itemTakenUnits($item->id, $deal->id) + $wanted[$item->id] > $item->quota) {
+                throw new QuotaExceededException(__('Item ":name" is at full quota (:quota units).', [
+                    'name' => $item->name,
+                    'quota' => $item->quota,
+                ]));
+            }
+        }
+    }
+
+    /**
+     * Slots the deal already holds — only finalized deals hold any.
+     *
+     * @return array{package: int|null, items: array<int, int>}
+     */
+    public function held(?Deal $deal): array
+    {
+        return $deal?->status === DealStatus::Finalized
+            ? ['package' => $deal->package_id, 'items' => $this->unitsOf($deal)]
+            : ['package' => null, 'items' => []];
+    }
+
+    /**
+     * Units per item on a deal (0 = shared inclusion).
+     *
+     * @return array<int, int>
+     */
+    public function unitsOf(Deal $deal): array
+    {
+        return DB::table('deal_items')
+            ->where('deal_id', $deal->id)
+            ->lockForUpdate()
+            ->pluck('quantity', 'item_id')
+            ->map(fn (mixed $quantity): int => (int) $quantity)
+            ->all();
+    }
+
     /**
      * Units of the item already taken by finalized deals.
      */
