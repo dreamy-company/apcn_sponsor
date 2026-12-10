@@ -10,8 +10,8 @@ enum MaterialStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Pending',
-            self::Received => 'Received',
+            self::Pending => __('Pending'),
+            self::Received => __('Received'),
         };
     }
 }

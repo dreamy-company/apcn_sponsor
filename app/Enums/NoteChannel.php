@@ -17,10 +17,10 @@ enum NoteChannel: string
     {
         return match ($this) {
             self::WhatsApp => 'WhatsApp',
-            self::Email => 'Email',
-            self::Phone => 'Phone',
-            self::Meeting => 'Meeting',
-            self::Other => 'Other',
+            self::Email => __('Email'),
+            self::Phone => __('Phone'),
+            self::Meeting => __('Meeting'),
+            self::Other => __('Other'),
         };
     }
 

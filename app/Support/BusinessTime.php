@@ -16,6 +16,6 @@ final class BusinessTime
             return '—';
         }
 
-        return $at->copy()->setTimezone(DealNumber::timezone())->format($format);
+        return $at->copy()->setTimezone(DealNumber::timezone())->translatedFormat($format);
     }
 }

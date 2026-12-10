@@ -23,7 +23,7 @@
             <div class="bg-gradient-brand rounded-box p-6 text-white shadow-soft-lg">
                 <p class="eyebrow text-white/70">{{ __('Sponsorship Report') }}</p>
                 <h1 class="text-2xl font-extrabold tracking-tight">{{ __('APCN 2027') }}</h1>
-                <p class="mt-1 text-sm text-white/70">{{ __('Generated') }} {{ now()->format('d M Y · H:i') }}</p>
+                <p class="mt-1 text-sm text-white/70">{{ __('Generated') }} {{ now()->translatedFormat('d M Y · H:i') }}</p>
             </div>
 
             {{-- Summary cards --}}

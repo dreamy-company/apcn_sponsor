@@ -10,8 +10,8 @@ enum DealStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => 'Draft',
-            self::Finalized => 'Finalized',
+            self::Draft => __('Draft'),
+            self::Finalized => __('Finalized'),
         };
     }
 }

@@ -17,6 +17,7 @@
                 </a>
             </x-slot:brand>
             <x-slot:actions>
+                <x-language-switcher class="text-white" />
                 <x-theme-toggle class="text-white" />
                 <x-user-menu />
             </x-slot:actions>
@@ -65,8 +66,9 @@
                     <div class="flex-1"></div>
                     <span class="font-mono text-sm text-white/80"
                           x-data="{ t: '' }"
-                          x-init="t = new Date().toLocaleTimeString(); setInterval(() => t = new Date().toLocaleTimeString(), 1000)"
+                          x-init="t = new Date().toLocaleTimeString('{{ app()->getLocale() }}'); setInterval(() => t = new Date().toLocaleTimeString('{{ app()->getLocale() }}'), 1000)"
                           x-text="t"></span>
+                    <x-language-switcher class="text-white" />
                     <x-theme-toggle class="text-white" />
                     <x-user-menu />
                 </div>

@@ -7,7 +7,10 @@
         <header class="apcn-topbar">
             <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
                 <x-app-logo class="h-8 w-auto shrink-0 sm:h-9" />
-                <span class="eyebrow truncate text-white/70">{{ __('Sponsorship Portal') }}</span>
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="eyebrow hidden truncate text-white/70 sm:inline">{{ __('Sponsorship Portal') }}</span>
+                    <x-language-switcher class="text-white" />
+                </div>
             </div>
         </header>
 

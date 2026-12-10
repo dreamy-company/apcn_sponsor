@@ -26,5 +26,8 @@
                 <x-icon name="o-moon" class="h-4 w-4" /> {{ __('Dark') }}
             </button>
         </div>
+
+        <h3 class="mt-8 mb-3 font-bold">{{ __('Language') }}</h3>
+        <x-language-switcher full />
     </x-settings.layout>
 </section>

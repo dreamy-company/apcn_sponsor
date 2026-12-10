@@ -77,7 +77,7 @@
                     <x-icon name="o-paper-clip" class="h-4 w-4 shrink-0" /> <span class="truncate">{{ $document->displayName() }}</span>
                 </button>
                 <span class="badge badge-soft badge-sm">{{ $document->type->label() }}</span>
-                <span class="text-xs text-base-content/50">{{ $document->humanSize() }} · {{ $document->created_at?->format('d M Y') }}</span>
+                <span class="text-xs text-base-content/50">{{ $document->humanSize() }} · {{ $document->created_at?->translatedFormat('d M Y') }}</span>
                 @if ($editable)
                     <x-button :tooltip-left="__('Remove')" :aria-label="__('Remove')" icon="o-trash" wire:click="askReason('deleteDocument', {{ $document->id }})" class="btn-ghost btn-xs btn-square ms-auto text-error" />
                 @endif

@@ -33,7 +33,7 @@
                                 $fmt = fn ($v) => is_array($v) ? ($v === [] ? '—' : implode(', ', $v)) : (($v === null || $v === '') ? '—' : (string) $v);
                             @endphp
                             <div class="mt-1 text-xs break-words text-base-content/50">
-                                {{ str_replace('_', ' ', (string) $field) }}: {{ $fmt($change['old']) }} → {{ $fmt($change['new']) }}
+                                {{ __(str_replace('_', ' ', (string) $field)) }}: {{ $fmt($change['old']) }} → {{ $fmt($change['new']) }}
                             </div>
                         @endif
                     @endforeach

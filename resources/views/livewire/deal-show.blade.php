@@ -206,7 +206,7 @@
                         <div class="min-w-0">
                             <button type="button" wire:click="downloadAsset({{ $asset->id }})" class="link link-primary block max-w-full truncate text-start font-semibold">{{ $asset->displayName() }}</button>
                             <div class="mt-0.5 text-xs text-base-content/60">
-                                {{ $asset->humanSize() }} · {{ $asset->created_at?->format('d M Y') }}
+                                {{ $asset->humanSize() }} · {{ $asset->created_at?->translatedFormat('d M Y') }}
                                 @if ($asset->uploadedBy)
                                     · {{ $asset->uploadedBy->name }}
                                 @endif
@@ -247,7 +247,7 @@
                                 </td>
                                 <td>{{ $asset->humanSize() }}</td>
                                 <td class="text-sm text-base-content/60">
-                                    {{ $asset->created_at?->format('d M Y') }}
+                                    {{ $asset->created_at?->translatedFormat('d M Y') }}
                                     @if ($asset->uploadedBy)
                                         · {{ $asset->uploadedBy->name }}
                                     @endif
@@ -295,7 +295,7 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <div class="font-semibold">{{ $term->description }}</div>
-                                <div class="text-xs text-base-content/60">{{ __('Due') }}: {{ $term->due_date->format('d M Y') }}</div>
+                                <div class="text-xs text-base-content/60">{{ __('Due') }}: {{ $term->due_date->translatedFormat('d M Y') }}</div>
                             </div>
                             <div class="shrink-0 text-end">
                                 <div class="font-bold tabular-nums">{{ $deal->money($term->amount) }}</div>
@@ -366,7 +366,7 @@
                         @forelse ($deal->paymentTerms as $term)
                             <tr wire:key="term-{{ $term->id }}">
                                 <td class="font-semibold">{{ $term->description }}</td>
-                                <td>{{ $term->due_date->format('d M Y') }}</td>
+                                <td>{{ $term->due_date->translatedFormat('d M Y') }}</td>
                                 <td>
                                     <div>{{ $deal->money($term->amount) }}</div>
                                     @if (auth()->user()->isJ4u())
@@ -460,7 +460,7 @@
                                     class="input input-sm w-full"
                                 />
                             @else
-                                {{ __('Due Date') }}: {{ $deadline->due_date?->format('d M Y') ?? '—' }}
+                                {{ __('Due Date') }}: {{ $deadline->due_date?->translatedFormat('d M Y') ?? '—' }}
                             @endif
                         </div>
                     </div>
@@ -496,7 +496,7 @@
                                             class="input input-sm w-40"
                                         />
                                     @else
-                                        {{ $deadline->due_date?->format('d M Y') ?? '—' }}
+                                        {{ $deadline->due_date?->translatedFormat('d M Y') ?? '—' }}
                                     @endif
                                 </td>
                                 <td>

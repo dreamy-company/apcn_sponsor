@@ -12,10 +12,10 @@ enum ItemSharing: string
     public function label(): string
     {
         return match ($this) {
-            self::Sole => 'Sole',
-            self::Co => 'Co-sponsorship',
-            self::Shared => 'Shared',
-            self::Rotating => 'Rotating',
+            self::Sole => __('Sole'),
+            self::Co => __('Co-sponsorship'),
+            self::Shared => __('Shared'),
+            self::Rotating => __('Rotating'),
         };
     }
 

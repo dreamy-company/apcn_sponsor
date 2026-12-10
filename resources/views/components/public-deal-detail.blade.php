@@ -73,7 +73,7 @@
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-x-3 text-sm">
                         <span class="font-semibold">{{ $deal->money($term->amount) }}</span>
-                        <span class="text-xs text-base-content/60">{{ __('Due') }} {{ $term->due_date->format('d M Y') }}</span>
+                        <span class="text-xs text-base-content/60">{{ __('Due') }} {{ $term->due_date->translatedFormat('d M Y') }}</span>
                     </div>
                     @if ($term->hasProof())
                         <button type="button" wire:click="downloadProof({{ $term->id }})" class="link link-primary inline-flex items-center gap-1 text-sm">
@@ -93,7 +93,7 @@
                     @forelse ($deal->paymentTerms as $term)
                         <tr>
                             <td class="font-semibold">{{ $term->description }}</td>
-                            <td class="whitespace-nowrap">{{ $term->due_date->format('d M Y') }}</td>
+                            <td class="whitespace-nowrap">{{ $term->due_date->translatedFormat('d M Y') }}</td>
                             <td class="whitespace-nowrap">{{ $deal->money($term->amount) }}</td>
                             <td><span class="badge badge-soft {{ $term->status === \App\Enums\PaymentStatus::Paid ? 'badge-success' : 'badge-ghost' }}">{{ $term->status->label() }}</span></td>
                             <td>
@@ -125,7 +125,7 @@
                     <li class="flex items-start justify-between gap-3 px-3 py-2">
                         <div class="min-w-0">
                             <div class="text-sm font-semibold">{{ $deadline->material_name }}</div>
-                            <div class="text-xs text-base-content/60">{{ __('Due') }} {{ $deadline->due_date?->format('d M Y') ?? '—' }}</div>
+                            <div class="text-xs text-base-content/60">{{ __('Due') }} {{ $deadline->due_date?->translatedFormat('d M Y') ?? '—' }}</div>
                         </div>
                         <span class="badge badge-soft shrink-0 {{ $deadline->status === \App\Enums\MaterialStatus::Received ? 'badge-success' : 'badge-ghost' }}">{{ $deadline->status->label() }}</span>
                     </li>
@@ -139,7 +139,7 @@
                         @foreach ($deal->materialDeadlines as $deadline)
                             <tr>
                                 <td class="font-semibold">{{ $deadline->material_name }}</td>
-                                <td class="whitespace-nowrap">{{ $deadline->due_date?->format('d M Y') ?? '—' }}</td>
+                                <td class="whitespace-nowrap">{{ $deadline->due_date?->translatedFormat('d M Y') ?? '—' }}</td>
                                 <td><span class="badge badge-soft {{ $deadline->status === \App\Enums\MaterialStatus::Received ? 'badge-success' : 'badge-ghost' }}">{{ $deadline->status->label() }}</span></td>
                             </tr>
                         @endforeach

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LocaleController;
 use App\Livewire\Catalog\CatalogItemForm;
 use App\Livewire\Catalog\CatalogItemIndex;
 use App\Livewire\Catalog\CatalogItemShow;
@@ -28,6 +29,9 @@ Route::get('/', function () {
     // Guests land on the login page; authenticated users go straight to the dashboard.
     return redirect()->route(auth()->check() ? 'dashboard' : 'login');
 })->name('home');
+
+// Interface language (guests and public pages included).
+Route::post('/locale/{locale}', [LocaleController::class, 'update'])->name('locale.update');
 
 // Public per-doctor portal (no auth) — gated by the global access code.
 Route::get('/d/{token}', DoctorPortal::class)->name('public.doctor');
